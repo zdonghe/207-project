@@ -170,6 +170,21 @@ class SearchInteractorTest {
     assertEquals(0, result.getEvaluationCount());
   }
 
+  @Test
+  void cachedResultsIncludeWarning() {
+    CapturingPresenter presenter = new CapturingPresenter();
+    SearchInteractor interactor = new SearchInteractor(
+        new FakeDataSource(List.of(building("1", "1 FIRST ST", 2024, 70)), true),
+        presenter);
+
+    interactor.execute(new SearchInputData("1 FIRST"));
+
+    assertNotNull(presenter.output);
+    assertEquals(1, presenter.output.getResults().size());
+    assertTrue(presenter.output.getMessage().contains(
+        "Showing cached data; results may be out of date."));
+  }
+
   private static Building building(String rsn, String address, int year, int score) {
     Building building = buildingWithoutEvaluations(rsn, address);
     building.addEvaluation(new Evaluation(
@@ -201,30 +216,42 @@ class SearchInteractorTest {
   private static final class FakeDataSource implements BuildingDataSource {
     private final List<Building> buildings;
     private final RuntimeException failure;
+    private final boolean fromCache;
     private int searchCalls;
 
     FakeDataSource(List<Building> buildings) {
-      this(buildings, null);
+      this(buildings, null, false);
     }
 
     FakeDataSource(List<Building> buildings, RuntimeException failure) {
+      this(buildings, failure, false);
+    }
+
+    FakeDataSource(List<Building> buildings, boolean fromCache) {
+      this(buildings, null, fromCache);
+    }
+
+    private FakeDataSource(
+        List<Building> buildings, RuntimeException failure, boolean fromCache) {
       this.buildings = buildings;
       this.failure = failure;
+      this.fromCache = fromCache;
     }
 
     @Override
-    public List<Building> search(String query) {
+    public BuildingSearchResult search(String query) {
       searchCalls++;
       if (failure != null) {
         throw failure;
       }
       String needle = query.trim().toUpperCase(Locale.ROOT);
-      return buildings.stream()
+      List<Building> matches = buildings.stream()
           .filter(building -> building.getRsn().equals(query.trim())
               || building.getAddress().toUpperCase(Locale.ROOT).contains(needle)
               || building.getWard().toUpperCase(Locale.ROOT).contains(needle)
               || building.getWardName().toUpperCase(Locale.ROOT).contains(needle))
           .collect(Collectors.toList());
+      return new BuildingSearchResult(matches, fromCache);
     }
   }
 }
