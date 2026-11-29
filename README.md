@@ -134,13 +134,13 @@ Checkstyle runs during `validate`, and the JUnit 5 tests run under Surefire. The
 | --------------- | --------------------------------------------------------------------------------------------- |
 | Primary actor   | Prospective tenant                                                                            |
 | Preconditions   | The tenant has selected a building to save, or a favourites file exists to load.              |
-| Trigger         | The tenant asks to save a favourite or load the saved favourites list.                        |
+| Trigger         | The tenant asks to save a favourite, or the application starts and loads the saved list.       |
 | Success outcome | The favourite is saved and the saved favourites are available after the application restarts. |
 
 **Main success scenario**
 
-1. The tenant selects one or more buildings.
-2. The tenant chooses to save a favourite or load the saved favourites list.
+1. The tenant selects one or more buildings for saving, or the application starts with a saved favourites file.
+2. The tenant chooses to save a favourite, or the system starts the load flow.
 3. The system checks the selection or reads the favourites file.
 4. The system writes or loads the favourite buildings.
 5. The system confirms the result and updates the favourites list.

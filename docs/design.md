@@ -16,7 +16,7 @@ Current implementation:
 - Entity layer implemented and tested.
 - Maven build with Java 11, Checkstyle, JUnit 5, and Surefire.
 - Data access and search in progress.
-- Detail, compare, and save planned.
+- Detail, compare, and save and load planned.
 
 ![Architecture](diagrams/architecture.svg)
 
