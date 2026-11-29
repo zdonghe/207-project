@@ -1,0 +1,37 @@
+@startuml
+actor "Prospective tenant" as User
+participant "FavouritesView" as View
+participant "SaveLoadController" as Controller
+participant "SaveLoadInteractor" as Interactor
+participant "FavouriteRepository" as Repo
+participant "SaveLoadPresenter" as Presenter
+participant "SaveLoadViewModel" as VM
+participant "AppBuilder" as App
+
+== Save a favourite ==
+User -> View : select a building and choose Save
+View -> Controller : save(rsn)
+Controller -> Interactor : save(inputData)
+Interactor -> Repo : contains(rsn)
+Repo --> Interactor : saved?
+alt Already saved
+  Interactor -> Presenter : presentError("Already a favourite")
+else New favourite
+  Interactor -> Repo : save(rsn)
+  Repo --> Interactor : saved
+  Interactor -> Presenter : present(saved)
+end
+Presenter -> VM : update(list, message)
+VM --> View : property change
+View --> User : show confirmation
+
+== Load favourites on startup ==
+App -> Controller : load()
+Controller -> Interactor : load()
+Interactor -> Repo : getAll()
+Repo --> Interactor : favourite RSNs
+Interactor -> Presenter : present(loaded list)
+Presenter -> VM : update(list, message)
+VM --> View : property change
+View --> User : show saved favourites
+@enduml
