@@ -10,7 +10,6 @@ import entity.Evaluation;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
@@ -226,13 +225,6 @@ class SearchInteractorTest {
               || building.getWard().toUpperCase(Locale.ROOT).contains(needle)
               || building.getWardName().toUpperCase(Locale.ROOT).contains(needle))
           .collect(Collectors.toList());
-    }
-
-    @Override
-    public Optional<Building> findByRsn(String rsn) {
-      return buildings.stream()
-          .filter(building -> building.getRsn().equals(rsn))
-          .findFirst();
     }
   }
 }
