@@ -33,7 +33,7 @@ Checkstyle runs during `validate`, and the JUnit 5 tests run under Surefire. The
 | 1   | As a prospective tenant, I want to search for a rental building by address, ward, or building ID so that I can check its evaluation history before booking a viewing.  | Dong He        |
 | 2   | As a prospective tenant, I want to view a building's evaluation scores, deficiencies, and score history so that I can understand its condition and enforcement record. | Belina Zhu     |
 | 3   | As a prospective tenant, I want to compare two buildings side by side, including their scores and ward benchmark, so that I can choose between them.                   | Nicholas Cheng |
-| 4   | As a prospective tenant, I want to save buildings to a favourites list and load that list after restarting the app so that I can revisit my options.                   | Sophie Pigott  |
+| 4   | As a prospective tenant, I want to save buildings to a favourites list and load that list later so that I can revisit my options.                                  | Sophie Pigott  |
 
 ## MVP
 
@@ -43,6 +43,8 @@ Checkstyle runs during `validate`, and the JUnit 5 tests run under Surefire. The
 | View building evaluation history    | Belina Zhu     |
 | Compare two buildings               | Nicholas Cheng |
 | Save and load favourites            | Sophie Pigott  |
+
+Search is in progress. Detail, compare, and save/load are not yet merged.
 
 ## Use cases
 
@@ -133,25 +135,33 @@ Checkstyle runs during `validate`, and the JUnit 5 tests run under Surefire. The
 | Field           | Value                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------- |
 | Primary actor   | Prospective tenant                                                                            |
-| Preconditions   | The tenant has selected a building to save, or a favourites file exists to load.              |
-| Trigger         | The tenant asks to save a favourite, or the application starts and loads the saved list.       |
-| Success outcome | The favourite is saved and the saved favourites are available after the application restarts. |
+| Preconditions   | The application is running.                                                                   |
+| Trigger         | The tenant asks to save a building or load the saved favourites.                               |
+| Success outcome | The building is saved, and saved favourites are displayed when the tenant loads them.          |
 
-**Main success scenario**
+**Main success scenario: save a favourite**
 
-1. The tenant selects one or more buildings for saving, or the application starts with a saved favourites file.
-2. The tenant chooses to save a favourite, or the system starts the load flow.
-3. The system checks the selection or reads the favourites file.
-4. The system writes or loads the favourite buildings.
-5. The system confirms the result and updates the favourites list.
+1. The tenant selects a building.
+2. The tenant asks to save it as a favourite.
+3. The system checks that the building is not already saved.
+4. The system writes the building ID to the favourites file.
+5. The system confirms the save and updates the favourites list.
+
+**Alternate flow: load favourites**
+
+1. The tenant asks to load the saved favourites.
+2. The system reads the favourites file.
+3. The system resolves the saved building IDs to buildings.
+4. The system displays the saved favourites.
 
 <details>
 <summary>Extensions</summary>
 
-- **2a. No buildings are selected for saving.** The system explains that a selection is required and does not save.
-- **2b. The building is already saved.** The system explains that it is already a favourite and does not add a duplicate.
+- **1a. No building is selected for saving.** The system explains that a selection is required and does not save.
+- **3a. The building is already saved.** The system explains that it is already a favourite and does not add a duplicate.
 - **4a. The favourites file cannot be written.** The system explains the problem and keeps the selection so the tenant can try again.
-- **4b. The favourites file is missing or corrupt.** The system starts with an empty favourites list and explains what happened.
+- **Load 2a. The favourites file is missing.** The system starts with an empty favourites list.
+- **Load 2b. The favourites file is corrupt.** The system starts with an empty favourites list and explains what happened.
 
 </details>
 

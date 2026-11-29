@@ -92,6 +92,7 @@ package "Planned entities" {
 
   class Favourite <<planned>> {
     - rsn : String
+    - building : Building
     - note : String
     - addedAt : LocalDateTime
     + updateNote(note : String) : void

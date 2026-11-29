@@ -16,7 +16,7 @@ Current implementation:
 - Entity layer implemented and tested.
 - Maven build with Java 11, Checkstyle, JUnit 5, and Surefire.
 - Data access and search in progress.
-- Detail, compare, and save and load planned.
+- Detail, compare, and save/load planned.
 
 ![Architecture](diagrams/architecture.svg)
 
@@ -54,11 +54,11 @@ The diagram shows the target entity model. The planned entities listed above are
 
 ![Compare sequence](diagrams/compare-sequence.svg)
 
-### Save and load (planned)
+### Save/load (planned)
 
-![Save and load sequence](diagrams/save-load-sequence.svg)
+![Save/load sequence](diagrams/save-load-sequence.svg)
 
-The detail, compare, and save-and-load diagrams describe the target design. Their interactors, controllers, presenters, and views are not implemented yet.
+The detail, compare, and save/load diagrams describe the target design. Their interactors, controllers, presenters, and views are not implemented yet.
 
 ## Design patterns
 
