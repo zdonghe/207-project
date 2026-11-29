@@ -4,18 +4,19 @@
 
 The application follows Clean Architecture. Dependencies point inward.
 
-| Layer | Package | Responsibility |
-| --- | --- | --- |
-| Entities | `entity` | Entity classes and enterprise rules. No Swing, data access, or API dependencies. |
-| Use Cases | `use_case` | Application rules, input and output boundaries and data, and data access interfaces. |
-| Interface Adapters | `interface_adapter` | Controllers, presenters, and view models. |
-| Frameworks and Drivers | `view`, `data_access`, `app` | Swing views, CKAN client, local cache, and the composition root. |
+| Layer                  | Package                      | Responsibility                                                                       |
+| ---------------------- | ---------------------------- | ------------------------------------------------------------------------------------ |
+| Entities               | `entity`                     | Entity classes and enterprise rules. No Swing, data access, or API dependencies.     |
+| Use Cases              | `use_case`                   | Application rules, input and output boundaries and data, and data access interfaces. |
+| Interface Adapters     | `interface_adapter`          | Controllers, presenters, and view models.                                            |
+| Frameworks and Drivers | `view`, `data_access`, `app` | Swing views, CKAN client, local cache, and the composition root.                     |
 
 Current implementation:
 
 - Entity layer implemented and tested.
 - Maven build with Java 11, Checkstyle, JUnit 5, and Surefire.
-- Data access and search in progress.
+- Search use case, controller, presenter, view model, and search screen implemented with an in-memory data source.
+- Live CKAN data access and the offline cache are next.
 - Detail, compare, and save/load planned.
 
 ![Architecture](diagrams/architecture.svg)
@@ -42,7 +43,7 @@ The diagram shows the target entity model. The planned entities listed above are
 
 ## Use case flows
 
-### Search (in progress)
+### Search (implemented with sample data)
 
 ![Search sequence](diagrams/search-sequence.svg)
 

@@ -15,9 +15,16 @@ You need Java 11 and Maven.
 ```bash
 mvn clean test
 mvn package
+java -jar target/rentsafe-to-explorer.jar
 ```
 
-Checkstyle runs during `validate`, and the JUnit 5 tests run under Surefire. There is no `Main` class on `main` yet, so `java -jar` does not work. The runnable jar comes with the search use case.
+Or open `app/Main.java` in IntelliJ and run it.
+
+For terminal development without packaging:
+
+```bash
+mvn compile exec:java
+```
 
 ## Team
 
@@ -44,7 +51,6 @@ Checkstyle runs during `validate`, and the JUnit 5 tests run under Surefire. The
 | Compare two buildings               | Nicholas Cheng |
 | Save and load favourites            | Sophie Pigott  |
 
-Search is in progress. Detail, compare, and save/load are not yet merged.
 
 ## Use cases
 
