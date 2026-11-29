@@ -10,8 +10,8 @@ participant "SearchViewModel" as VM
 User -> View : enter address, ward, or building ID
 View -> Controller : search(request)
 Controller -> Interactor : execute(inputData)
-Interactor -> Source : findBuildings(request)
-Source --> Interactor : building records
+Interactor -> Source : search(query)
+Source --> Interactor : BuildingSearchResult(buildings, fromCache)
 Interactor -> Interactor : normalize, join, group, rank
 Interactor -> Presenter : present(outputData)
 Presenter -> VM : update(results, message)
