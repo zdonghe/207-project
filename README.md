@@ -4,7 +4,7 @@
 
 We are building RentSafeTO Explorer for renters in Toronto who want to check a building before signing a lease. The City publishes RentSafeTO registration and evaluation data, but it is split across datasets and hard to search. Students and first-time renters are the most likely to miss it before signing a lease. Our app puts it in one place.
 
-RentSafeTO Explorer lets a tenant search by address, ward, or building ID; view evaluation scores, deficiencies, and history; compare two buildings; and save a favourites list or export a report. The project domain is civic technology, housing, and open-data analysis.
+RentSafeTO Explorer lets a tenant search by address, ward, or building ID; view evaluation scores, deficiencies, and history; compare two buildings; and save a favourites list and load it later. The project domain is civic technology, housing, and open-data analysis.
 
 The project is a Java 11 Swing desktop application built with Clean Architecture. It will read the City of Toronto Open Data CKAN API and keep a local cache, so it can still show data when the network is unavailable. It is an independent student project, not affiliated with the City of Toronto.
 
@@ -33,7 +33,7 @@ Checkstyle runs during `validate`, and the JUnit 5 tests run under Surefire. The
 | 1   | As a prospective tenant, I want to search for a rental building by address, ward, or building ID so that I can check its evaluation history before booking a viewing.  | Dong He        |
 | 2   | As a prospective tenant, I want to view a building's evaluation scores, deficiencies, and score history so that I can understand its condition and enforcement record. | Belina Zhu     |
 | 3   | As a prospective tenant, I want to compare two buildings side by side, including their scores and ward benchmark, so that I can choose between them.                   | Nicholas Cheng |
-| 4   | As a prospective tenant, I want to save buildings to a favourites list and export a report so that I can revisit my options and share them with roommates.             | Sophie Pigott  |
+| 4   | As a prospective tenant, I want to save buildings to a favourites list and load that list after restarting the app so that I can revisit my options.                   | Sophie Pigott  |
 
 ## MVP
 
@@ -42,7 +42,7 @@ Checkstyle runs during `validate`, and the JUnit 5 tests run under Surefire. The
 | Search for a rental building        | Dong He        |
 | View building evaluation history    | Belina Zhu     |
 | Compare two buildings               | Nicholas Cheng |
-| Save favourites and export a report | Sophie Pigott  |
+| Save and load favourites            | Sophie Pigott  |
 
 ## Use cases
 
@@ -128,29 +128,30 @@ Checkstyle runs during `validate`, and the JUnit 5 tests run under Surefire. The
 
 </details>
 
-### Use Case 4: Save Favourites and Export a Report
+### Use Case 4: Save and Load Favourites
 
-| Field           | Value                                                                                |
-| --------------- | ------------------------------------------------------------------------------------ |
-| Primary actor   | Prospective tenant                                                                   |
-| Preconditions   | At least one building is selected.                                                   |
-| Trigger         | The tenant asks to save a favourite or export a report.                              |
-| Success outcome | The favourite or report is saved and can be reopened after the application restarts. |
+| Field           | Value                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| Primary actor   | Prospective tenant                                                                            |
+| Preconditions   | The tenant has selected a building to save, or a favourites file exists to load.              |
+| Trigger         | The tenant asks to save a favourite or load the saved favourites list.                        |
+| Success outcome | The favourite is saved and the saved favourites are available after the application restarts. |
 
 **Main success scenario**
 
 1. The tenant selects one or more buildings.
-2. The tenant chooses to save a favourite or export a report.
-3. The system checks the selection and report options.
-4. The system saves the favourite or the report.
-5. The system confirms the result and shows where the report was saved.
+2. The tenant chooses to save a favourite or load the saved favourites list.
+3. The system checks the selection or reads the favourites file.
+4. The system writes or loads the favourite buildings.
+5. The system confirms the result and updates the favourites list.
 
 <details>
 <summary>Extensions</summary>
 
-- **2a. No buildings are selected.** The system explains that a selection is required and does not save.
-- **4a. The file cannot be written.** The system explains the problem and keeps the selection so the tenant can try again.
-- **4b. A report with the same name exists.** The system asks whether to overwrite it or choose a new name.
+- **2a. No buildings are selected for saving.** The system explains that a selection is required and does not save.
+- **2b. The building is already saved.** The system explains that it is already a favourite and does not add a duplicate.
+- **4a. The favourites file cannot be written.** The system explains the problem and keeps the selection so the tenant can try again.
+- **4b. The favourites file is missing or corrupt.** The system starts with an empty favourites list and explains what happened.
 
 </details>
 
@@ -168,7 +169,7 @@ The Entity layer contains the program's model and enterprise rules. It has no de
 
 Relationships: a `Building` has zero or more `Evaluation` objects. An `Evaluation` contains zero or more `EvaluationItem` objects. `EvaluationChange` records the movement of one item between two evaluations.
 
-Planned entities, not yet implemented: `Score`, `ScoreType`, `RiskLevel`, `Favourite`, and `Report`. The current `Evaluation` stores scores as `Integer` fields rather than `Score` objects.
+Planned entities, not yet implemented: `Score`, `ScoreType`, `RiskLevel`, and `Favourite`. The current `Evaluation` stores scores as `Integer` fields rather than `Score` objects.
 
 A UML class diagram is in [`docs/design.md`](docs/design.md).
 

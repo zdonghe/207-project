@@ -32,7 +32,7 @@ The implemented entities are:
 - `EvaluationChange`
 - `Severity`
 
-`Score`, `ScoreType`, `RiskLevel`, `Favourite`, and `Report` are planned. The current `Evaluation` stores its three scores as `Integer` fields rather than `Score` objects.
+`Score`, `ScoreType`, `RiskLevel`, and `Favourite` are planned. The current `Evaluation` stores its three scores as `Integer` fields rather than `Score` objects.
 
 ### UML class diagram
 
@@ -54,11 +54,11 @@ The diagram shows the target entity model. The planned entities listed above are
 
 ![Compare sequence](diagrams/compare-sequence.svg)
 
-### Save and export (planned)
+### Save and load (planned)
 
-![Export sequence](diagrams/export-sequence.svg)
+![Save and load sequence](diagrams/save-load-sequence.svg)
 
-The detail, compare, and save diagrams describe the target design. Their interactors, controllers, presenters, and views are not implemented yet.
+The detail, compare, and save-and-load diagrams describe the target design. Their interactors, controllers, presenters, and views are not implemented yet.
 
 ## Design patterns
 
@@ -70,8 +70,7 @@ Implemented or in progress:
 
 Planned:
 
-- **Strategy:** address normalization rules, ranking strategies, and report writers.
-- **Builder:** report assembly.
+- **Strategy:** address normalization rules and ranking strategies.
 - **Chain of Responsibility:** address normalization handlers.
 
 The planned patterns are part of the target design. They should not be described as implemented until the code exists.
@@ -81,7 +80,7 @@ The planned patterns are part of the target design. They should not be described
 - **SRP:** entity rules, the API adapter, the cache repository, and the record mapper have separate responsibilities.
 - **DIP:** the search interactor depends on `BuildingDataSource`, not on HTTP or file APIs. Data access implements the interface.
 - **ISP:** small interfaces keep each use case dependent only on the operations it needs.
-- **OCP:** new normalization rules, ranking strategies, and report formats can be added without changing interactors. This is a design goal for later use cases.
+- **OCP:** new normalization rules and ranking strategies can be added without changing interactors. This is a design goal for later use cases.
 
 ## Diagram sources
 
