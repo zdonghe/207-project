@@ -49,12 +49,6 @@ public final class SearchInteractor implements SearchInputBoundary {
     }
 
     List<Building> buildings = searchResult.getBuildings();
-    if (buildings == null) {
-      searchOutputBoundary.presentError(
-          "Could not load building data. Check the local cache or try again.");
-      return;
-    }
-
     List<SearchResult> results = buildings.stream()
         .map(SearchResult::from)
         .sorted(Comparator.comparingInt((SearchResult result) -> rank(result, query))
@@ -62,7 +56,7 @@ public final class SearchInteractor implements SearchInputBoundary {
         .collect(Collectors.toList());
     String message = buildMessage(query, results.size());
     if (searchResult.isFromCache()) {
-      message += " Showing cached data; results may be out of date.";
+      message = "Showing cached data; results may be out of date. " + message;
     }
     searchOutputBoundary.present(new SearchOutputData(results, message));
   }

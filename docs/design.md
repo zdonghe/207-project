@@ -64,8 +64,8 @@ The detail, compare, and save/load diagrams describe the target design. Their in
 
 Implemented or in progress:
 
-- **Adapter:** `CkanApiClient` will implement both `BuildingDataSource` and `BuildingLookup`, hiding HTTP and JSON details from the search use case.
-- **Repository:** `CachedBuildingRepository` hides local cache access behind the same interface.
+- **Adapter:** `CkanApiClient` will implement `BuildingDataSource`, hiding HTTP and JSON details from the search use case.
+- **Repository:** `CachedBuildingRepository` hides local cache access behind `BuildingDataSource`.
 - **Observer:** presenters update view models, and views observe those updates in the search slice.
 
 Planned:

@@ -12,7 +12,7 @@ View -> Controller : search(request)
 Controller -> Interactor : execute(inputData)
 Interactor -> Source : search(query)
 Source --> Interactor : BuildingSearchResult(buildings, fromCache)
-Interactor -> Interactor : normalize, join, group, rank
+Interactor -> Interactor : map to result rows, rank, sort
 Interactor -> Presenter : present(outputData)
 Presenter -> VM : update(results, message)
 VM --> View : property change

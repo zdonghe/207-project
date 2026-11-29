@@ -1,6 +1,7 @@
 package use_case.search;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -183,6 +184,35 @@ class SearchInteractorTest {
     assertEquals(1, presenter.output.getResults().size());
     assertTrue(presenter.output.getMessage().contains(
         "Showing cached data; results may be out of date."));
+  }
+
+  @Test
+  void liveResultsDoNotIncludeCachedWarning() {
+    CapturingPresenter presenter = new CapturingPresenter();
+    SearchInteractor interactor = new SearchInteractor(
+        new FakeDataSource(List.of(building("1", "1 FIRST ST", 2024, 70)), false),
+        presenter);
+
+    interactor.execute(new SearchInputData("1 FIRST"));
+
+    assertNotNull(presenter.output);
+    assertFalse(presenter.output.getMessage().contains("Showing cached data"));
+  }
+
+  @Test
+  void cachedEmptyResultsIncludeWarningAndNoMatchMessage() {
+    CapturingPresenter presenter = new CapturingPresenter();
+    SearchInteractor interactor = new SearchInteractor(
+        new FakeDataSource(List.of(), true),
+        presenter);
+
+    interactor.execute(new SearchInputData("MARS"));
+
+    assertNotNull(presenter.output);
+    assertTrue(presenter.output.getResults().isEmpty());
+    String message = presenter.output.getMessage();
+    assertTrue(message.startsWith("Showing cached data; results may be out of date. "));
+    assertTrue(message.contains("No buildings matched"));
   }
 
   private static Building building(String rsn, String address, int year, int score) {
