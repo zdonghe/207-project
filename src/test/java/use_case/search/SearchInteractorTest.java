@@ -14,7 +14,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** Tests the search use case through a fake data source and a capturing presenter. */
+/** Tests the search use case through fake data sources and a capturing presenter. */
 class SearchInteractorTest {
 
   @Test
@@ -80,7 +80,41 @@ class SearchInteractorTest {
   }
 
   @Test
-  void wardMatchIsFound() {
+  void addressPrefixWardAndUnrelatedResultsAreRankedInOrder() {
+    CapturingPresenter presenter = new CapturingPresenter();
+    Building prefix = buildingWithWard("1", "12 KING ST", "12", "Toronto-St. Paul's", 2024, 70);
+    Building ward = buildingWithWard("2", "44 KING ST", "12", "Toronto-St. Paul's", 2024, 80);
+    Building unrelated = buildingWithWard("3", "99 QUEEN ST", "99", "Etobicoke", 2024, 90);
+    SearchInteractor interactor = new SearchInteractor(
+        new AllBuildingsDataSource(List.of(unrelated, ward, prefix)),
+        presenter);
+
+    interactor.execute(new SearchInputData("12"));
+
+    assertNotNull(presenter.output);
+    List<String> rsns = presenter.output.getResults().stream()
+        .map(SearchResult::getRsn)
+        .collect(Collectors.toList());
+    assertEquals(List.of("1", "2", "3"), rsns);
+  }
+
+  @Test
+  void wardNumberMatchIsFound() {
+    CapturingPresenter presenter = new CapturingPresenter();
+    SearchInteractor interactor = new SearchInteractor(
+        new FakeDataSource(List.of(
+            building("1", "1 FIRST ST", 2024, 70),
+            building("2", "2 SECOND ST", 2024, 80))),
+        presenter);
+
+    interactor.execute(new SearchInputData("12"));
+
+    assertNotNull(presenter.output);
+    assertEquals(2, presenter.output.getResults().size());
+  }
+
+  @Test
+  void wardNameMatchIsFound() {
     CapturingPresenter presenter = new CapturingPresenter();
     SearchInteractor interactor = new SearchInteractor(
         new FakeDataSource(List.of(
@@ -109,6 +143,20 @@ class SearchInteractorTest {
   }
 
   @Test
+  void queryAtLimitIsAccepted() {
+    CapturingPresenter presenter = new CapturingPresenter();
+    SearchInteractor interactor = new SearchInteractor(
+        new FakeDataSource(List.of(building("1", "1 FIRST ST", 2024, 70))),
+        presenter);
+
+    interactor.execute(new SearchInputData("a".repeat(120)));
+
+    assertNotNull(presenter.output);
+    assertNull(presenter.error);
+    assertTrue(presenter.output.getResults().isEmpty());
+  }
+
+  @Test
   void tooLongQueryPresentsError() {
     CapturingPresenter presenter = new CapturingPresenter();
     SearchInteractor interactor = new SearchInteractor(
@@ -126,8 +174,21 @@ class SearchInteractorTest {
   void dataSourceFailureIsPresentedAsError() {
     CapturingPresenter presenter = new CapturingPresenter();
     SearchInteractor interactor = new SearchInteractor(
-        new FakeDataSource(List.of(), new IllegalStateException("cache unavailable")),
+        new FakeDataSource(
+            List.of(), new BuildingDataAccessException("cache unavailable")),
         presenter);
+
+    interactor.execute(new SearchInputData("BALLIOL"));
+
+    assertNull(presenter.output);
+    assertNotNull(presenter.error);
+    assertTrue(presenter.error.contains("Could not load building data"));
+  }
+
+  @Test
+  void nullDataSourceResultIsPresentedAsError() {
+    CapturingPresenter presenter = new CapturingPresenter();
+    SearchInteractor interactor = new SearchInteractor(new NullDataSource(), presenter);
 
     interactor.execute(new SearchInputData("BALLIOL"));
 
@@ -216,7 +277,15 @@ class SearchInteractorTest {
   }
 
   private static Building building(String rsn, String address, int year, int score) {
-    Building building = buildingWithoutEvaluations(rsn, address);
+    return buildingWithWard(
+        rsn, address, "12", "Toronto-St. Paul's", year, score);
+  }
+
+  private static Building buildingWithWard(
+      String rsn, String address, String ward, String wardName, int year, int score) {
+    Building building = new Building(
+        rsn, address, ward, wardName, 1960, 10, 100, "PRIVATE",
+        "Test Management", 43.7, -79.4);
     building.addEvaluation(new Evaluation(
         rsn, year, LocalDate.of(year, 6, 1), score, score, 0, List.of()));
     return building;
@@ -245,7 +314,7 @@ class SearchInteractorTest {
 
   private static final class FakeDataSource implements BuildingDataSource {
     private final List<Building> buildings;
-    private final RuntimeException failure;
+    private final BuildingDataAccessException failure;
     private final boolean fromCache;
     private int searchCalls;
 
@@ -253,7 +322,7 @@ class SearchInteractorTest {
       this(buildings, null, false);
     }
 
-    FakeDataSource(List<Building> buildings, RuntimeException failure) {
+    FakeDataSource(List<Building> buildings, BuildingDataAccessException failure) {
       this(buildings, failure, false);
     }
 
@@ -262,7 +331,7 @@ class SearchInteractorTest {
     }
 
     private FakeDataSource(
-        List<Building> buildings, RuntimeException failure, boolean fromCache) {
+        List<Building> buildings, BuildingDataAccessException failure, boolean fromCache) {
       this.buildings = buildings;
       this.failure = failure;
       this.fromCache = fromCache;
@@ -282,6 +351,26 @@ class SearchInteractorTest {
               || building.getWardName().toUpperCase(Locale.ROOT).contains(needle))
           .collect(Collectors.toList());
       return new BuildingSearchResult(matches, fromCache);
+    }
+  }
+
+  private static final class AllBuildingsDataSource implements BuildingDataSource {
+    private final List<Building> buildings;
+
+    AllBuildingsDataSource(List<Building> buildings) {
+      this.buildings = buildings;
+    }
+
+    @Override
+    public BuildingSearchResult search(String query) {
+      return new BuildingSearchResult(buildings, false);
+    }
+  }
+
+  private static final class NullDataSource implements BuildingDataSource {
+    @Override
+    public BuildingSearchResult search(String query) {
+      return null;
     }
   }
 }

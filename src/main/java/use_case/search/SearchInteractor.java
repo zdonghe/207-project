@@ -36,7 +36,7 @@ public final class SearchInteractor implements SearchInputBoundary {
     BuildingSearchResult searchResult;
     try {
       searchResult = buildingDataSource.search(query);
-    } catch (RuntimeException ex) {
+    } catch (BuildingDataAccessException ex) {
       searchOutputBoundary.presentError(
           "Could not load building data. Check the local cache or try again.");
       return;

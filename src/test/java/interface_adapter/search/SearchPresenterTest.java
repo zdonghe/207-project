@@ -18,15 +18,17 @@ class SearchPresenterTest {
 
     presenter.present(new SearchOutputData(List.of(searchResult()), "Found 1 building."));
 
-    assertEquals(1, viewModel.getRows().size());
-    SearchRow row = viewModel.getRows().get(0);
+    assertEquals(1, viewModel.getState().getRows().size());
+    SearchRow row = viewModel.getState().getRows().get(0);
     assertEquals("4153770", row.getRsn());
+    assertEquals("44 BALLIOL ST - Ward 12", row.getDisplayName());
     assertEquals("44 BALLIOL ST", row.getAddress());
     assertEquals("12", row.getWard());
     assertEquals("Toronto-St. Paul's", row.getWardName());
     assertEquals(81, row.getLatestScore().intValue());
     assertEquals(2024, row.getEvaluationYear().intValue());
-    assertEquals("Found 1 building.", viewModel.getMessage());
+    assertEquals(2, row.getEvaluationCount());
+    assertEquals("Found 1 building.", viewModel.getState().getMessage());
   }
 
   @Test
@@ -37,8 +39,8 @@ class SearchPresenterTest {
 
     presenter.presentError("Enter an address, ward, or building ID.");
 
-    assertTrue(viewModel.getRows().isEmpty());
-    assertEquals("Enter an address, ward, or building ID.", viewModel.getMessage());
+    assertTrue(viewModel.getState().getRows().isEmpty());
+    assertEquals("Enter an address, ward, or building ID.", viewModel.getState().getMessage());
   }
 
   private static SearchResult searchResult() {

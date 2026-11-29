@@ -17,25 +17,26 @@ public final class SearchPresenter implements SearchOutputBoundary {
 
   @Override
   public void present(SearchOutputData outputData) {
-    searchViewModel.setRows(outputData.getResults().stream()
+    List<SearchRow> rows = outputData.getResults().stream()
         .map(SearchPresenter::toRow)
-        .collect(Collectors.toList()));
-    searchViewModel.setMessage(outputData.getMessage());
+        .collect(Collectors.toList());
+    searchViewModel.setState(new SearchState(rows, outputData.getMessage()));
   }
 
   @Override
   public void presentError(String message) {
-    searchViewModel.setRows(List.of());
-    searchViewModel.setMessage(message);
+    searchViewModel.setState(new SearchState(List.of(), message));
   }
 
   private static SearchRow toRow(SearchResult result) {
     return new SearchRow(
         result.getRsn(),
+        result.getDisplayName(),
         result.getAddress(),
         result.getWard(),
         result.getWardName(),
         result.getLatestScore(),
-        result.getEvaluationYear());
+        result.getEvaluationYear(),
+        result.getEvaluationCount());
   }
 }

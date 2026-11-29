@@ -2,38 +2,30 @@ package interface_adapter.search;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
-import java.util.List;
 
 /** Observable state for the search screen. */
 public final class SearchViewModel {
   private final PropertyChangeSupport support = new PropertyChangeSupport(this);
-  private List<SearchRow> rows = List.of();
-  private String message = "";
+  private SearchState state = new SearchState(null, "");
 
-  /** Registers a listener for results and message changes. */
+  /** Registers a listener for state changes. */
   public void addPropertyChangeListener(PropertyChangeListener listener) {
     support.addPropertyChangeListener(listener);
   }
 
-  /** Replaces the result rows. */
-  public void setRows(List<SearchRow> newRows) {
-    List<SearchRow> oldRows = rows;
-    rows = newRows == null ? List.of() : List.copyOf(newRows);
-    support.firePropertyChange("rows", oldRows, rows);
+  /** Removes a registered state listener. */
+  public void removePropertyChangeListener(PropertyChangeListener listener) {
+    support.removePropertyChangeListener(listener);
   }
 
-  /** Replaces the status message. */
-  public void setMessage(String newMessage) {
-    String oldMessage = message;
-    message = newMessage == null ? "" : newMessage;
-    support.firePropertyChange("message", oldMessage, message);
+  /** Replaces the full search state and notifies listeners once. */
+  public void setState(SearchState newState) {
+    SearchState oldState = state;
+    state = newState == null ? new SearchState(null, "") : newState;
+    support.firePropertyChange("state", oldState, state);
   }
 
-  public List<SearchRow> getRows() {
-    return rows;
-  }
-
-  public String getMessage() {
-    return message;
+  public SearchState getState() {
+    return state;
   }
 }
