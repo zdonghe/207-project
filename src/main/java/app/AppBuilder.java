@@ -1,6 +1,8 @@
 package app;
 
-import data_access.InMemoryBuildingDataSource;
+import data_access.CachedBuildingRepository;
+import data_access.CkanApiClient;
+import data_access.FallbackBuildingDataSource;
 import interface_adapter.search.SearchController;
 import interface_adapter.search.SearchPresenter;
 import interface_adapter.search.SearchViewModel;
@@ -13,7 +15,8 @@ import view.SearchView;
 public final class AppBuilder {
   /** Builds the search screen and shows the main window. */
   public MainFrame build() {
-    BuildingDataSource dataSource = new InMemoryBuildingDataSource();
+    BuildingDataSource dataSource = new FallbackBuildingDataSource(
+        new CkanApiClient(), new CachedBuildingRepository());
 
     SearchViewModel viewModel = new SearchViewModel();
     SearchPresenter presenter = new SearchPresenter(viewModel);
