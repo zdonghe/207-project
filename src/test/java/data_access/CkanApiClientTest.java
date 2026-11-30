@@ -41,6 +41,7 @@ class CkanApiClientTest {
     BuildingSearchResult result = client.search("BALLIOL");
 
     assertFalse(result.isFromCache());
+    assertFalse(result.isTruncated());
     assertEquals(1, result.getBuildings().size());
     assertEquals("4153770", result.getBuildings().get(0).getRsn());
     assertEquals(81, result.getBuildings().get(0).getLatestEvaluation()
@@ -49,6 +50,52 @@ class CkanApiClientTest {
     assertTrue(rawQuery.contains("resource_id=244f7a02-da5c-425b-b55f-fbdd133dd732"));
     assertTrue(rawQuery.contains("q=BALLIOL"));
     assertTrue(rawQuery.contains("limit=1000"));
+  }
+
+  @Test
+  void searchFiltersFalsePositiveMatches() {
+    String response = "{\"result\":{\"records\":["
+        + record("1", "44 BALLIOL ST", "12", "Toronto-St. Paul's", "81")
+        + ","
+        + record("2", "9 OTHER ST", "13", "Toronto Centre", "81")
+        + "]}}";
+    CkanApiClient client = new CkanApiClient(
+        URI.create("https://example.test/search"), uri -> response);
+
+    BuildingSearchResult result = client.search("81");
+
+    assertTrue(result.getBuildings().isEmpty());
+  }
+
+  @Test
+  void searchFiltersAddressIgnoringPunctuation() {
+    String response = "{\"result\":{\"records\":["
+        + record("1", "44 BALLIOL ST", "12", "Toronto-St. Paul's", "81")
+        + ","
+        + record("2", "9 OTHER ST", "13", "Toronto Centre", "81")
+        + "]}}";
+    CkanApiClient client = new CkanApiClient(
+        URI.create("https://example.test/search"), uri -> response);
+
+    BuildingSearchResult result = client.search("44 BALLIOL ST.");
+
+    assertEquals(1, result.getBuildings().size());
+    assertEquals("1", result.getBuildings().get(0).getRsn());
+  }
+
+  @Test
+  void wardQueryStripsPrefixBeforeRequest() {
+    AtomicReference<URI> requested = new AtomicReference<>();
+    CkanApiClient client = new CkanApiClient(
+        URI.create("https://example.test/search"),
+        uri -> {
+          requested.set(uri);
+          return "[]";
+        });
+
+    client.search("Ward 12");
+
+    assertTrue(requested.get().getRawQuery().contains("q=12"));
   }
 
   @Test
@@ -99,6 +146,19 @@ class CkanApiClientTest {
   }
 
   @Test
+  void totalAboveLimitMarksResultTruncated() {
+    String response = "{\"result\":{\"total\":10001,\"records\":["
+        + record("1", "44 BALLIOL ST", "12", "Toronto-St. Paul's", "81")
+        + "]}}";
+    CkanApiClient client = new CkanApiClient(
+        URI.create("https://example.test/search"), uri -> response);
+
+    BuildingSearchResult result = client.search("BALLIOL");
+
+    assertTrue(result.isTruncated());
+  }
+
+  @Test
   void emptySearchResultIsNotCached() {
     CkanApiClient client = new CkanApiClient(
         URI.create("https://example.test/search"), uri -> "{\"result\":{\"records\":[]}}");
@@ -141,5 +201,17 @@ class CkanApiClientTest {
         URI.create("https://example.test/search"), uri -> "not json");
 
     assertThrows(BuildingDataAccessException.class, () -> client.search("BALLIOL"));
+  }
+
+  private static String record(
+      String rsn, String address, String ward, String wardName, String score) {
+    return "{"
+        + "\"RSN\":\"" + rsn + "\","
+        + "\"SITE ADDRESS\":\"" + address + "\","
+        + "\"WARD\":\"" + ward + "\","
+        + "\"WARDNAME\":\"" + wardName + "\","
+        + "\"YEAR EVALUATED\":\"2026\","
+        + "\"CURRENT BUILDING EVAL SCORE\":\"" + score + "\""
+        + "}";
   }
 }

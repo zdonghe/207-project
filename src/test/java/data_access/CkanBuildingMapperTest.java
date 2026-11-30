@@ -60,6 +60,17 @@ class CkanBuildingMapperTest {
   }
 
   @Test
+  void parseExposesTotalRecords() {
+    String json = "{\"success\":true,\"result\":{\"total\":20,\"records\":["
+        + record2026() + "]}}";
+
+    CkanSearchPage page = mapper.parse(json);
+
+    assertEquals(20, page.getTotalRecords());
+    assertEquals(1, page.getBuildings().size());
+  }
+
+  @Test
   void mapsJsonArrayOfRecordsInFirstSeenOrder() {
     String json = "[" + record("1", "1 FIRST ST", "2024", "70", "3", "N/A") + ","
         + record("2", "2 SECOND ST", "2025", "80", "2", "1") + "]";
@@ -119,6 +130,13 @@ class CkanBuildingMapperTest {
     assertTrue(evaluation.getItem("FENCING").isEmpty());
     assertFalse(evaluation.getItem("POOLS").orElseThrow().isApplicable());
     assertNull(evaluation.getCompletedOn());
+  }
+
+  @Test
+  void rejectsNestedFieldValues() {
+    String json = "[{\"RSN\":\"123\",\"SITE ADDRESS\":{\"value\":\"1 FIRST ST\"}}]";
+
+    assertThrows(BuildingDataAccessException.class, () -> mapper.map(json));
   }
 
   @Test

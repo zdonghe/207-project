@@ -54,9 +54,20 @@ public final class CkanBuildingMapper {
    * @throws BuildingDataAccessException if the JSON is missing or malformed
    */
   public List<Building> map(String json) {
-    JsonArray records = extractRecords(json);
+    return parse(json).getBuildings();
+  }
+
+  /**
+   * Parses a CKAN response and keeps its total record count.
+   *
+   * @param json the response or record array
+   * @return the mapped buildings and total record count
+   * @throws BuildingDataAccessException if the JSON is missing or malformed
+   */
+  public CkanSearchPage parse(String json) {
+    Records records = extractRecords(json);
     Map<String, Building> buildings = new LinkedHashMap<>();
-    for (JsonElement element : records) {
+    for (JsonElement element : records.values) {
       if (!element.isJsonObject()) {
         continue;
       }
@@ -71,10 +82,10 @@ public final class CkanBuildingMapper {
         building.addEvaluation(evaluation);
       }
     }
-    return new ArrayList<>(buildings.values());
+    return new CkanSearchPage(new ArrayList<>(buildings.values()), records.total);
   }
 
-  private static JsonArray extractRecords(String json) {
+  private static Records extractRecords(String json) {
     if (json == null || json.isBlank()) {
       throw new BuildingDataAccessException("Building data is empty.");
     }
@@ -85,7 +96,8 @@ public final class CkanBuildingMapper {
       throw new BuildingDataAccessException("Building data is not valid JSON.", ex);
     }
     if (root.isJsonArray()) {
-      return root.getAsJsonArray();
+      JsonArray array = root.getAsJsonArray();
+      return new Records(array, array.size());
     }
     if (!root.isJsonObject()) {
       throw new BuildingDataAccessException("Building data has an unexpected shape.");
@@ -104,7 +116,11 @@ public final class CkanBuildingMapper {
     if (records == null || !records.isJsonArray()) {
       throw new BuildingDataAccessException("Building data is missing its records.");
     }
-    return records.getAsJsonArray();
+    JsonArray array = records.getAsJsonArray();
+    JsonElement total = result.getAsJsonObject().get("total");
+    int totalRecords = total != null && total.isJsonPrimitive()
+        && total.getAsJsonPrimitive().isNumber() ? total.getAsInt() : array.size();
+    return new Records(array, totalRecords);
   }
 
   private static Building createBuilding(JsonObject record, String rsn) {
@@ -175,6 +191,9 @@ public final class CkanBuildingMapper {
     if (value == null || value.isJsonNull()) {
       return "";
     }
+    if (!value.isJsonPrimitive()) {
+      throw new BuildingDataAccessException("Building data has an unexpected field type.");
+    }
     return value.getAsString().trim();
   }
 
@@ -211,6 +230,16 @@ public final class CkanBuildingMapper {
       return LocalDate.parse(value);
     } catch (DateTimeParseException ex) {
       return null;
+    }
+  }
+
+  private static final class Records {
+    private final JsonArray values;
+    private final int total;
+
+    private Records(JsonArray values, int total) {
+      this.values = values;
+      this.total = total;
     }
   }
 }

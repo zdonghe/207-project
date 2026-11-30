@@ -5,10 +5,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Collectors;
 import use_case.search.BuildingDataAccessException;
 import use_case.search.BuildingDataSource;
+import use_case.search.BuildingMatcher;
 import use_case.search.BuildingSearchResult;
 
 /** Searches a bundled CKAN snapshot when live data is unavailable. */
@@ -36,12 +36,8 @@ public final class CachedBuildingRepository implements BuildingDataSource {
     if (trimmed.isBlank()) {
       return new BuildingSearchResult(List.of(), true);
     }
-    String needle = trimmed.toUpperCase(Locale.ROOT);
     List<Building> matches = loadBuildings().stream()
-        .filter(building -> building.getRsn().equals(trimmed)
-            || building.getAddress().toUpperCase(Locale.ROOT).contains(needle)
-            || building.getWard().toUpperCase(Locale.ROOT).contains(needle)
-            || building.getWardName().toUpperCase(Locale.ROOT).contains(needle))
+        .filter(building -> BuildingMatcher.matches(building, trimmed))
         .collect(Collectors.toList());
     return new BuildingSearchResult(matches, true);
   }

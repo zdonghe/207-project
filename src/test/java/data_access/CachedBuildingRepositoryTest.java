@@ -55,6 +55,32 @@ class CachedBuildingRepositoryTest {
   }
 
   @Test
+  void addressSearchIgnoresPunctuation() {
+    BuildingSearchResult result = repository.search("44 BALLIOL ST.");
+
+    assertEquals(1, result.getBuildings().size());
+  }
+
+  @Test
+  void wardSearchAcceptsWardPrefix() {
+    BuildingSearchResult result = repository.search("Ward 12");
+
+    assertEquals(8, result.getBuildings().size());
+  }
+
+  @Test
+  void wardNameSearchIgnoresPunctuation() {
+    BuildingSearchResult result = repository.search("Toronto St Paul's");
+
+    assertEquals(8, result.getBuildings().size());
+  }
+
+  @Test
+  void scoresDoNotCreateMatches() {
+    assertTrue(repository.search("81").getBuildings().isEmpty());
+  }
+
+  @Test
   void unknownQueryReturnsEmptyCachedResult() {
     BuildingSearchResult result = repository.search("MARS");
 

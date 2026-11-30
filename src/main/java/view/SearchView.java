@@ -19,6 +19,7 @@ import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
 
 /** Search screen: query field, result table, and status message. */
 public final class SearchView extends JPanel {
@@ -62,7 +63,9 @@ public final class SearchView extends JPanel {
   }
 
   private JScrollPane buildTable() {
-    table.setAutoCreateRowSorter(true);
+    TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(tableModel);
+    sorter.setComparator(3, DisplayFormat.scoreComparator());
+    table.setRowSorter(sorter);
     table.setFillsViewportHeight(true);
     table.setRowHeight(24);
     table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);

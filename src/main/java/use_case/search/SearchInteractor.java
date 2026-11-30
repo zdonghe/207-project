@@ -3,7 +3,6 @@ package use_case.search;
 import entity.Building;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 /** Applies the search use case over a building data source. */
@@ -51,38 +50,18 @@ public final class SearchInteractor implements SearchInputBoundary {
     List<Building> buildings = searchResult.getBuildings();
     List<SearchResult> results = buildings.stream()
         .map(SearchResult::from)
-        .sorted(Comparator.comparingInt((SearchResult result) -> rank(result, query))
+        .sorted(Comparator.comparingInt(
+                (SearchResult result) -> BuildingMatcher.rank(result, query))
             .thenComparing(SearchResult::getDisplayName, String.CASE_INSENSITIVE_ORDER))
         .collect(Collectors.toList());
     String message = buildMessage(query, results.size());
+    if (searchResult.isTruncated()) {
+      message = "Showing partial results. Narrow the search. " + message;
+    }
     if (searchResult.isFromCache()) {
-      message = "Showing cached data; results may be out of date. " + message;
+      message = "Showing the offline BALLIOL sample; results may be out of date. " + message;
     }
     searchOutputBoundary.present(new SearchOutputData(results, message));
-  }
-
-  private static int rank(SearchResult result, String query) {
-    final String needle = query.toUpperCase(Locale.ROOT);
-    final String resultRsn = result.getRsn().toUpperCase(Locale.ROOT);
-    final String address = result.getAddress().toUpperCase(Locale.ROOT);
-    final String ward = result.getWard().toUpperCase(Locale.ROOT);
-    final String wardName = result.getWardName().toUpperCase(Locale.ROOT);
-    if (resultRsn.equals(needle)) {
-      return 0;
-    }
-    if (address.startsWith(needle)) {
-      return 1;
-    }
-    if (address.contains(needle)) {
-      return 2;
-    }
-    if (ward.equals(needle)) {
-      return 3;
-    }
-    if (wardName.contains(needle)) {
-      return 4;
-    }
-    return 5;
   }
 
   private static String buildMessage(String query, int count) {

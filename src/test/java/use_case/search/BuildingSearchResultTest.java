@@ -1,6 +1,7 @@
 package use_case.search;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -19,6 +20,20 @@ class BuildingSearchResultTest {
 
     assertNotNull(result.getBuildings());
     assertTrue(result.getBuildings().isEmpty());
+  }
+
+  @Test
+  void truncatedDefaultsToFalse() {
+    BuildingSearchResult result = new BuildingSearchResult(null, false);
+
+    assertFalse(result.isTruncated());
+  }
+
+  @Test
+  void truncatedFlagIsExposed() {
+    BuildingSearchResult result = new BuildingSearchResult(List.of(building("1")), false, true);
+
+    assertTrue(result.isTruncated());
   }
 
   @Test

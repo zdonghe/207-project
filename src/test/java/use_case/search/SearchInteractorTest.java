@@ -249,6 +249,19 @@ class SearchInteractorTest {
   }
 
   @Test
+  void truncatedResultsIncludeWarning() {
+    CapturingPresenter presenter = new CapturingPresenter();
+    BuildingDataSource source = query -> new BuildingSearchResult(
+        List.of(building("1", "1 FIRST ST", 2024, 70)), false, true);
+    SearchInteractor interactor = new SearchInteractor(source, presenter);
+
+    interactor.execute(new SearchInputData("1 FIRST"));
+
+    assertNotNull(presenter.output);
+    assertTrue(presenter.output.getMessage().contains("Showing partial results"));
+  }
+
+  @Test
   void cachedResultsIncludeWarning() {
     CapturingPresenter presenter = new CapturingPresenter();
     SearchInteractor interactor = new SearchInteractor(
@@ -260,7 +273,7 @@ class SearchInteractorTest {
     assertNotNull(presenter.output);
     assertEquals(1, presenter.output.getResults().size());
     assertTrue(presenter.output.getMessage().contains(
-        "Showing cached data; results may be out of date."));
+        "Showing the offline BALLIOL sample; results may be out of date."));
   }
 
   @Test
@@ -273,7 +286,7 @@ class SearchInteractorTest {
     interactor.execute(new SearchInputData("1 FIRST"));
 
     assertNotNull(presenter.output);
-    assertFalse(presenter.output.getMessage().contains("Showing cached data"));
+    assertFalse(presenter.output.getMessage().contains("Showing the offline BALLIOL sample"));
   }
 
   @Test
@@ -288,7 +301,8 @@ class SearchInteractorTest {
     assertNotNull(presenter.output);
     assertTrue(presenter.output.getResults().isEmpty());
     String message = presenter.output.getMessage();
-    assertTrue(message.startsWith("Showing cached data; results may be out of date. "));
+    assertTrue(message.startsWith(
+        "Showing the offline BALLIOL sample; results may be out of date. "));
     assertTrue(message.contains("No buildings matched"));
   }
 

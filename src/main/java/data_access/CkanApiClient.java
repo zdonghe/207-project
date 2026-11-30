@@ -6,8 +6,10 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.stream.Collectors;
 import use_case.search.BuildingDataAccessException;
 import use_case.search.BuildingDataSource;
+import use_case.search.BuildingMatcher;
 import use_case.search.BuildingSearchResult;
 
 /** Searches the live City of Toronto CKAN datastore. */
@@ -18,7 +20,7 @@ public final class CkanApiClient implements BuildingDataSource {
 
   private static final String EVALUATION_RESOURCE_ID =
       "244f7a02-da5c-425b-b55f-fbdd133dd732";
-  private static final int RESULT_LIMIT = 1000;
+  private static final int RESULT_LIMIT = 10000;
 
   private final URI endpoint;
   private final HttpTextFetcher fetcher;
@@ -42,15 +44,19 @@ public final class CkanApiClient implements BuildingDataSource {
     }
     String json;
     try {
-      json = fetcher.get(buildUri(trimmed));
+      json = fetcher.get(buildUri(BuildingMatcher.ckanQuery(trimmed)));
     } catch (InterruptedException ex) {
       Thread.currentThread().interrupt();
       throw new BuildingDataAccessException("The building data request was interrupted.", ex);
     } catch (IOException ex) {
       throw new BuildingDataAccessException("Could not reach the building data service.", ex);
     }
-    List<Building> buildings = mapper.map(json);
-    return new BuildingSearchResult(buildings, false);
+    CkanSearchPage page = mapper.parse(json);
+    List<Building> buildings = page.getBuildings().stream()
+        .filter(building -> BuildingMatcher.matches(building, trimmed))
+        .collect(Collectors.toList());
+    boolean truncated = page.getTotalRecords() > RESULT_LIMIT;
+    return new BuildingSearchResult(buildings, false, truncated);
   }
 
   private URI buildUri(String query) {
