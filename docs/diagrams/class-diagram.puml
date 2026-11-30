@@ -92,35 +92,12 @@ package "Planned entities" {
 
   class Favourite <<planned>> {
     - rsn : String
+    - building : Building
     - note : String
     - addedAt : LocalDateTime
     + updateNote(note : String) : void
     + isStale() : boolean
     + getBuilding() : Building
-  }
-
-  class Report <<planned>> {
-    - id : String
-    - title : String
-    - createdAt : LocalDateTime
-    - buildings : List<Building>
-    - sections : List<ReportSection>
-    - format : ReportFormat
-    + addBuilding(building : Building) : void
-    + addSection(section : ReportSection) : void
-    + getBuildings() : List<Building>
-    + getSections() : List<ReportSection>
-    + getSummary() : String
-  }
-
-  class ReportSection <<planned>> {
-    - title : String
-    - content : String
-  }
-
-  enum ReportFormat <<planned>> {
-    HTML
-    CSV
   }
 }
 
@@ -128,9 +105,7 @@ Building "1" -- "*" Evaluation : has
 Evaluation "1" *-- "*" EvaluationItem : contains
 EvaluationItem --> Severity : has
 Evaluation ..> EvaluationChange : creates
-Evaluation "1" *-- "0..3" Score : reports (planned)
-Report "1" o-- "*" Building : includes
-Report "1" *-- "*" ReportSection : contains
+Evaluation "1" *-- "0..3" Score : has (planned)
 Favourite "*" -- "1" Building : refers to
 
 legend right

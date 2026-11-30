@@ -55,6 +55,7 @@
                 <configuration>
                     <!-- The bundled Google checks ship with the Checkstyle dependency. -->
                     <configLocation>google_checks.xml</configLocation>
+                    <suppressionsLocation>checkstyle/checkstyle-suppressions.xml</suppressionsLocation>
                     <consoleOutput>true</consoleOutput>
                     <failsOnError>true</failsOnError>
                     <violationSeverity>warning</violationSeverity>
