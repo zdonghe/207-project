@@ -80,6 +80,22 @@ class SearchInteractorTest {
   }
 
   @Test
+  void exactBuildingIdRanksFirstAmongMultipleResults() {
+    CapturingPresenter presenter = new CapturingPresenter();
+    SearchInteractor interactor = new SearchInteractor(
+        new AllBuildingsDataSource(List.of(
+            building("1", "1 FIRST ST", 2024, 70),
+            building("4153770", "44 BALLIOL ST", 2026, 81),
+            building("2", "2 SECOND ST", 2024, 80))),
+        presenter);
+
+    interactor.execute(new SearchInputData("4153770"));
+
+    assertNotNull(presenter.output);
+    assertEquals("4153770", presenter.output.getResults().get(0).getRsn());
+  }
+
+  @Test
   void addressPrefixWardAndUnrelatedResultsAreRankedInOrder() {
     CapturingPresenter presenter = new CapturingPresenter();
     Building prefix = buildingWithWard("1", "12 KING ST", "12", "Toronto-St. Paul's", 2024, 70);
