@@ -1,11 +1,11 @@
 @startuml
 skinparam componentStyle rectangle
 skinparam packageStyle rectangle
-title Target architecture (Entity layer implemented; other layers in progress or planned)
+title Implemented and planned layers
 
-rectangle "Frameworks and Drivers\nSwing Views | CKAN API Adapter | Local Cache\nIn progress or planned" as F
-rectangle "Interface Adapters\nControllers | Presenters | View Models\nPlanned" as I
-rectangle "Use Cases\nSearch interactor (in progress)\nDetail | Compare | Save and load (planned)" as U
+rectangle "Frameworks and Drivers\nSwing views | CKAN client | Bundled cache | Composition root\nSearch implemented; other views planned" as F
+rectangle "Interface Adapters\nSearch controller, presenter, and view model\nDetail | Compare | Save and load planned" as I
+rectangle "Use Cases\nSearch interactor and data access interface\nDetail | Compare | Save and load planned" as U
 rectangle "Entities\nBuilding | Evaluation | EvaluationItem | EvaluationChange | Severity\nPlanned: Score | ScoreType | RiskLevel | Favourite" as E
 
 F --> I : calls

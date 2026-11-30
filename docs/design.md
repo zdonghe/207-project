@@ -9,14 +9,16 @@ The application follows Clean Architecture. Dependencies point inward.
 | Entities               | `entity`                     | Entity classes and enterprise rules. No Swing, data access, or API dependencies.     |
 | Use Cases              | `use_case`                   | Application rules, input and output boundaries and data, and data access interfaces. |
 | Interface Adapters     | `interface_adapter`          | Controllers, presenters, and view models.                                            |
-| Frameworks and Drivers | `view`, `data_access`, `app` | Swing views, CKAN client, local cache, and the composition root.                     |
+| Frameworks and Drivers | `view`, `data_access`, `app` | Swing views, CKAN client, bundled cache, and the composition root.                   |
 
 Current implementation:
 
 - Entity layer implemented and tested.
 - Maven build with Java 11, Checkstyle, JUnit 5, and Surefire.
-- Search use case, controller, presenter, view model, and search screen implemented with an in-memory data source.
-- Live CKAN data access and the offline cache are next.
+- Search use case, controller, presenter, view model, and search screen implemented.
+- Search reads live CKAN data and falls back to a bundled BALLIOL snapshot.
+- Search requests run off the event dispatch thread, and results render back on it.
+- CKAN JSON is parsed with Gson 2.15.0 over the Java 11 `HttpClient`.
 - Detail, compare, and save/load planned.
 
 ![Architecture](diagrams/architecture.svg)
@@ -43,9 +45,13 @@ The diagram shows the target entity model. The planned entities listed above are
 
 ## Use case flows
 
-### Search (implemented with sample data)
+### Search (implemented)
 
 ![Search sequence](diagrams/search-sequence.svg)
+
+Search uses `FallbackBuildingDataSource`. It calls `CkanApiClient` first, then
+`CachedBuildingRepository` if the live request fails. The cache is a read-only
+bundled BALLIOL snapshot; successful live results are not written to disk.
 
 ### Detail (planned)
 
@@ -63,10 +69,10 @@ The detail, compare, and save/load diagrams describe the target design. Their in
 
 ## Design patterns
 
-Implemented or in progress:
+Implemented:
 
-- **Adapter:** `CkanApiClient` will implement `BuildingDataSource`, hiding HTTP and JSON details from the search use case.
-- **Repository:** `CachedBuildingRepository` hides local cache access behind `BuildingDataSource`.
+- **Adapter:** `CkanApiClient` implements `BuildingDataSource`, hiding HTTP and JSON details from the search use case.
+- **Repository:** `CachedBuildingRepository` hides the bundled snapshot behind `BuildingDataSource`.
 - **Observer:** presenters update view models, and views observe those updates in the search slice.
 
 Planned:

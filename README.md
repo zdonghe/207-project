@@ -6,7 +6,7 @@ We are building RentSafeTO Explorer for renters in Toronto who want to check a b
 
 RentSafeTO Explorer lets a tenant search by address, ward, or building ID; view evaluation scores, deficiencies, and history; compare two buildings; and save a favourites list and load it later. The project domain is civic technology, housing, and open-data analysis.
 
-The project is a Java 11 Swing desktop application built with Clean Architecture. It will read the City of Toronto Open Data CKAN API and keep a local cache, so it can still show data when the network is unavailable. It is an independent student project, not affiliated with the City of Toronto.
+The project is a Java 11 Swing desktop application built with Clean Architecture. It reads the City of Toronto Open Data CKAN API and falls back to a bundled offline snapshot when the network is unavailable. It is an independent student project, not affiliated with the City of Toronto.
 
 ## Quick start
 
@@ -25,6 +25,8 @@ For terminal development without packaging:
 ```bash
 mvn compile exec:java
 ```
+
+![Search screen with BALLIOL results](docs/images/search-screen.png)
 
 ## Team
 
@@ -204,7 +206,7 @@ A UML class diagram is in [`docs/design.md`](docs/design.md).
 - Apartment Building Evaluation, 2023-current: `244f7a02-da5c-425b-b55f-fbdd133dd732`
 - Apartment Building Registration: `3ad76a8c-0518-4df2-b94e-8c747d62f8c1`
 
-**How we will use it:** The data access layer will call `datastore_search` on the evaluation resource to search by address, ward, or building ID, and cache responses locally. We verified the evaluation and registration queries manually.
+**How we use it:** The data access layer calls `datastore_search` on the evaluation resource to search by address, ward, or building ID, and falls back to a bundled BALLIOL snapshot when the live service is unavailable. We verified the evaluation and registration queries manually.
 
 **Successful call:** Yes. The evaluation query was verified on 2026-11-20 and reports a total of 20 records for 10 buildings. The registration query was also verified manually and returns matching BALLIOL records.
 

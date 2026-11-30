@@ -15,7 +15,7 @@ City of Toronto Open Data CKAN API.
 
 ## Evaluation endpoint
 
-The current client uses `datastore_search` on the evaluation resource. It searches by address, ward, or building ID and caches the response locally.
+The current client uses `datastore_search` on the evaluation resource. It searches by address, ward, or building ID. If the live request fails, search falls back to the bundled BALLIOL snapshot. Live responses are not written to disk.
 
 Example request:
 
