@@ -6,6 +6,8 @@ import interface_adapter.search.SearchState;
 import interface_adapter.search.SearchViewModel;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -14,6 +16,8 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 
 /** Search screen: query field, result table, and status message. */
@@ -26,6 +30,7 @@ public final class SearchView extends JPanel {
   private final DefaultTableModel tableModel = new DefaultTableModel(
       new String[] {"Building ID", "Address", "Ward", "Latest score", "Year"}, 0);
   private final JTable table = new JTable(tableModel);
+  private boolean searching;
 
   /** Creates the search screen. */
   public SearchView(SearchController controller, SearchViewModel viewModel) {
@@ -42,7 +47,8 @@ public final class SearchView extends JPanel {
     queryField.addActionListener(event -> runSearch());
     viewModel.addPropertyChangeListener(event -> {
       if ("state".equals(event.getPropertyName())) {
-        render(viewModel.getState());
+        SearchState state = (SearchState) event.getNewValue();
+        SwingUtilities.invokeLater(() -> render(state));
       }
     });
   }
@@ -66,7 +72,37 @@ public final class SearchView extends JPanel {
   }
 
   private void runSearch() {
-    controller.search(queryField.getText());
+    if (searching) {
+      return;
+    }
+    final String query = queryField.getText();
+    searching = true;
+    searchButton.setEnabled(false);
+    queryField.setEnabled(false);
+    statusLabel.setText("Searching...");
+    new SwingWorker<Void, Void>() {
+      @Override
+      protected Void doInBackground() {
+        controller.search(query);
+        return null;
+      }
+
+      @Override
+      protected void done() {
+        searching = false;
+        searchButton.setEnabled(true);
+        queryField.setEnabled(true);
+        queryField.requestFocusInWindow();
+        try {
+          get();
+        } catch (InterruptedException ex) {
+          Thread.currentThread().interrupt();
+        } catch (ExecutionException ex) {
+          render(new SearchState(
+              List.of(), "The search failed unexpectedly. Try again."));
+        }
+      }
+    }.execute();
   }
 
   private void render(SearchState state) {
