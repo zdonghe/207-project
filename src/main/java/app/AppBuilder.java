@@ -6,6 +6,8 @@ import data_access.FallbackBuildingDataSource;
 import interface_adapter.search.SearchController;
 import interface_adapter.search.SearchPresenter;
 import interface_adapter.search.SearchViewModel;
+import javax.swing.UIManager;
+import javax.swing.UnsupportedLookAndFeelException;
 import use_case.search.BuildingDataSource;
 import use_case.search.SearchInteractor;
 import view.MainFrame;
@@ -15,6 +17,7 @@ import view.SearchView;
 public final class AppBuilder {
   /** Builds the search screen and shows the main window. */
   public MainFrame build() {
+    applySystemLookAndFeel();
     BuildingDataSource dataSource = new FallbackBuildingDataSource(
         new CkanApiClient(), new CachedBuildingRepository());
 
@@ -29,5 +32,13 @@ public final class AppBuilder {
     frame.showCard("search");
     frame.setVisible(true);
     return frame;
+  }
+
+  private static void applySystemLookAndFeel() {
+    try {
+      UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+    } catch (ReflectiveOperationException | UnsupportedLookAndFeelException ex) {
+      System.err.println("Using the default look and feel: " + ex.getMessage());
+    }
   }
 }
