@@ -10,17 +10,17 @@ City of Toronto Open Data CKAN API.
 
 ## Resources
 
-- Apartment Building Evaluation, 2023-current: `244f7a02-da5c-425b-b55f-fbdd133dd732`, 7,158 records, refreshed 2026-11-19.
-- Apartment Building Registration: `3ad76a8c-0518-4df2-b94e-8c747d62f8c1`, 3,611 records, refreshed 2026-07-05.
+- Apartment Building Evaluation, 2023-current: `244f7a02-da5c-425b-b55f-fbdd133dd732`, 7,159 records, refreshed 2026-11-29.
+- Apartment Building Registration: `3ad76a8c-0518-4df2-b94e-8c747d62f8c1`, 3,611 records, resource refreshed 2026-07-05.
 
 ## Evaluation endpoint
 
-The current client uses `datastore_search` on the evaluation resource. It searches by address, ward, or building ID. If the live request fails, search falls back to the bundled BALLIOL snapshot. Live responses are not written to disk.
+The client uses `datastore_search` on the evaluation resource. It searches by address, ward, or building ID. CKAN `q` is full-text, so results are filtered locally to RSN, address, ward, and ward name. If the live request fails, search falls back to the bundled BALLIOL snapshot. Live responses are not written to disk. Requests are capped at 10,000 records, and the status message warns when results are partial.
 
 Example request:
 
 ```
-GET https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/datastore_search?resource_id=244f7a02-da5c-425b-b55f-fbdd133dd732&q=BALLIOL&limit=2
+GET https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/datastore_search?resource_id=244f7a02-da5c-425b-b55f-fbdd133dd732&q=BALLIOL&limit=10000
 ```
 
 Observed result:
@@ -53,7 +53,7 @@ Each category column becomes an `EvaluationItem`. The value is 0 to 3, or `N/A` 
 
 ## Registration endpoint
 
-The client does not call the registration resource live yet. The bundled fixture was built from:
+The client does not call the registration resource yet. A manual query was checked:
 
 ```
 GET https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/datastore_search?resource_id=3ad76a8c-0518-4df2-b94e-8c747d62f8c1&q=BALLIOL&limit=20
@@ -64,7 +64,7 @@ Observed result:
 - `success: true`
 - `total: 10`
 - Records include `RSN`, `SITE_ADDRESS`, and `PROP_MANAGEMENT_COMPANY_NAME`.
-- The query returns the same buildings as the evaluation cache, including RSN `4153770` and `4244920`.
+- The query returns the same buildings as the evaluation data, including RSN `4153770` and `4244920`.
 
 A live join between evaluation and registration data is planned.
 
@@ -75,6 +75,6 @@ A live join between evaluation and registration data is planned.
 ## Notes
 
 - The API is keyless.
-- The public dataset page may render the dataset as "Retired," but the CKAN API reports `is_retired: false`, `state: active`, and `last_refreshed: 2026-11-19`. The API metadata is the source of truth for this project.
+- The public dataset page may render the dataset as "Retired," but the CKAN API reports `is_retired: false`, `state: active`, and `last_refreshed: 2026-11-29`. The API metadata is the source of truth for this project.
 - The bundled cache contains 10 BALLIOL buildings for development and demonstration. It is not the full dataset.
 - Evaluation data may be incomplete, delayed, or revised. The 2023 evaluation process changed the categories and weights, so pre-2023 data is not directly comparable.

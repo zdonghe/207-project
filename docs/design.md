@@ -52,6 +52,9 @@ The diagram shows the target entity model. The planned entities listed above are
 Search uses `FallbackBuildingDataSource`. It calls `CkanApiClient` first, then
 `CachedBuildingRepository` if the live request fails. The cache is a read-only
 bundled BALLIOL snapshot; successful live results are not written to disk.
+`BuildingMatcher` normalizes queries and filters live and cached results with the
+same rules. CKAN requests are capped at 10,000 records, and the status message
+warns when results are partial.
 
 ### Detail (planned)
 
@@ -84,10 +87,10 @@ The planned patterns are part of the target design. They should not be described
 
 ## Design principles
 
-- **SRP:** entity rules, the API adapter, the cache repository, and the record mapper have separate responsibilities.
+- **SRP:** entity rules, the API adapter, the cache repository, the record mapper, and the query matcher have separate responsibilities.
 - **DIP:** the search interactor depends on `BuildingDataSource`, not on HTTP or file APIs. Data access implements the interface.
 - **ISP:** small interfaces keep each use case dependent only on the operations it needs.
-- **OCP:** new normalization rules and ranking strategies can be added without changing interactors. This is a design goal for later use cases.
+- **OCP:** new normalization and ranking rules are a planned extension. The current matcher keeps that logic separate from the interactor.
 
 ## Diagram sources
 

@@ -66,12 +66,14 @@ mvn compile exec:java
 | Trigger          | The tenant enters a search term and asks to search.                                                                |
 | Success outcome  | A ranked list of matching buildings is displayed with address, ward, latest evaluation score, and evaluation year. |
 
+**Status:** Implemented.
+
 **Main success scenario**
 
 1. The tenant enters an address, ward, or building ID.
 2. The system checks that the request is valid.
 3. The system finds matching buildings from the live service or the local cache.
-4. The system combines registration and evaluation information.
+4. The system extracts the building profile and evaluation history.
 5. The system keeps the most recent evaluation for each building.
 6. The system ranks the results and displays them.
 
@@ -208,12 +210,12 @@ A UML class diagram is in [`docs/design.md`](docs/design.md).
 
 **How we use it:** The data access layer calls `datastore_search` on the evaluation resource to search by address, ward, or building ID, and falls back to a bundled BALLIOL snapshot when the live service is unavailable. We verified the evaluation and registration queries manually.
 
-**Successful call:** Yes. The evaluation query was verified on 2026-11-20 and reports a total of 20 records for 10 buildings. The registration query was also verified manually and returns matching BALLIOL records.
+**Successful call:** Yes, on 2026-11-20. The evaluation query returns 20 records for 10 buildings. The registration query was checked manually; the app does not call it yet.
 
 Example request:
 
 ```
-GET https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/datastore_search?resource_id=244f7a02-da5c-425b-b55f-fbdd133dd732&q=BALLIOL&limit=2
+GET https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/datastore_search?resource_id=244f7a02-da5c-425b-b55f-fbdd133dd732&q=BALLIOL&limit=10000
 ```
 
 Field mapping, observed responses, and registration details are in [`docs/api.md`](docs/api.md).
