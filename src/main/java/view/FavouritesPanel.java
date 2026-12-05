@@ -26,7 +26,7 @@ public class FavouritesPanel extends JPanel {
     private final DefaultTableModel tableModel =
             new DefaultTableModel(
                     new String[] {
-                            "Building ID", "Address", "Ward", "Evaluation Year"
+                            "Building ID", "Address", "Ward", "Latest Score", "Year"
                     }, 0) {
                 @Override
                 public boolean isCellEditable(int row, int column) {
@@ -101,6 +101,16 @@ public class FavouritesPanel extends JPanel {
         }.execute();
     }
 
+    /** Formats the ward number and its name. */
+    private static String wardLabel(Building building) {
+        if (building.getWardName().isBlank()) {
+            return building.getWard();
+        }
+
+        return building.getWard() + " - " + building.getWardName();
+    }
+
+
     /** Displays saved IDs and their retrieved building information. */
     private void render(LoadFavouritesState state) {
         tableModel.setRowCount(0);
@@ -115,23 +125,30 @@ public class FavouritesPanel extends JPanel {
             for (String rsn : state.getFavourites()) {
                 Building building = buildingsByRsn.get(rsn);
 
+
                 if (building == null) {
                     tableModel.addRow(new Object[] {
-                            rsn, "Details unavailable", "-", "-"
+                            rsn, "Details unavailable", "-", "-", "-"
                     });
                 } else {
                     String year = building.getLatestEvaluation()
-                            .map(evaluation ->
-                                    String.valueOf(evaluation.getYear()))
+                            .map(evaluation -> String.valueOf(evaluation.getYear()))
                             .orElse("-");
+
+                    String score = building.getLatestEvaluation()
+                            .map(evaluation -> evaluation.getCurrentScore())
+                            .map(value -> value + "/100")
+                            .orElse("N/A");
 
                     tableModel.addRow(new Object[] {
                             rsn,
                             building.getAddress(),
-                            building.getWard(),
+                            wardLabel(building),
+                            score,
                             year
                     });
                 }
+
             }
         }
 
