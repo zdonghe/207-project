@@ -27,107 +27,107 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class FavouritesIntegrationTest {
 
-    @TempDir
-    Path tempDir;
+  @TempDir
+  Path tempDir;
 
-    /**
-     * Tests saving a building and loading it after
-     * recreating the repository.
-     */
-    @Test
-    public void testSaveAndLoadFavourites() {
+  /**
+   * Tests saving a building and loading it after
+   * recreating the repository.
+   */
+  @Test
+  public void testSaveAndLoadFavourites() {
 
-        // Create a temporary JSON file.
-        Path file = tempDir.resolve("favourites.json");
+    // Create a temporary JSON file.
+    Path file = tempDir.resolve("favourites.json");
 
-        // Create the real repository.
-        JsonFavouriteRepository repository =
-                new JsonFavouriteRepository(file);
+    // Create the real repository.
+    JsonFavouriteRepository repository =
+        new JsonFavouriteRepository(file);
 
-        // Set up the Save Favourite use case.
-        SaveFavouriteViewModel saveViewModel =
-                new SaveFavouriteViewModel();
+    // Set up the Save Favourite use case.
+    SaveFavouriteViewModel saveViewModel =
+        new SaveFavouriteViewModel();
 
-        SaveFavouritePresenter savePresenter =
-                new SaveFavouritePresenter(saveViewModel);
+    SaveFavouritePresenter savePresenter =
+        new SaveFavouritePresenter(saveViewModel);
 
-        SaveFavouriteInteractor saveInteractor =
-                new SaveFavouriteInteractor(
-                        repository, savePresenter);
+    SaveFavouriteInteractor saveInteractor =
+        new SaveFavouriteInteractor(
+            repository, savePresenter);
 
-        SaveFavouriteController saveController =
-                new SaveFavouriteController(saveInteractor);
+    SaveFavouriteController saveController =
+        new SaveFavouriteController(saveInteractor);
 
-        // Simulate saving a building from the GUI.
-        saveController.execute("12345");
+    // Simulate saving a building from the GUI.
+    saveController.execute("12345");
 
-        // Verify that saving succeeded.
-        assertTrue(saveViewModel.getState().isSuccess());
-        assertEquals("12345",
-                saveViewModel.getState().getRsn());
+    // Verify that saving succeeded.
+    assertTrue(saveViewModel.getState().isSuccess());
+    assertEquals("12345",
+        saveViewModel.getState().getRsn());
 
-        // Simulate restarting the application by
-        // creating a new repository using the same file.
-        JsonFavouriteRepository newRepository =
-                new JsonFavouriteRepository(file);
+    // Simulate restarting the application by
+    // creating a new repository using the same file.
+    JsonFavouriteRepository newRepository =
+        new JsonFavouriteRepository(file);
 
-        // Set up the Load Favourites use case.
-        LoadFavouritesViewModel loadViewModel =
-                new LoadFavouritesViewModel();
+    // Set up the Load Favourites use case.
+    LoadFavouritesViewModel loadViewModel =
+        new LoadFavouritesViewModel();
 
-        LoadFavouritesPresenter loadPresenter =
-                new LoadFavouritesPresenter(loadViewModel);
+    LoadFavouritesPresenter loadPresenter =
+        new LoadFavouritesPresenter(loadViewModel);
 
-        LoadFavouritesInteractor loadInteractor =
-                new LoadFavouritesInteractor(
-                        newRepository, loadPresenter);
+    LoadFavouritesInteractor loadInteractor =
+        new LoadFavouritesInteractor(
+            newRepository, loadPresenter);
 
-        LoadFavouritesController loadController =
-                new LoadFavouritesController(loadInteractor);
+    LoadFavouritesController loadController =
+        new LoadFavouritesController(loadInteractor);
 
-        // Simulate opening the My Favourites section.
-        loadController.execute();
+    // Simulate opening the My Favourites section.
+    loadController.execute();
 
-        // Verify that the saved building was loaded.
-        LoadFavouritesState state = loadViewModel.getState();
+    // Verify that the saved building was loaded.
+    LoadFavouritesState state = loadViewModel.getState();
 
-        assertTrue(state.isSuccess());
-        assertEquals(List.of("12345"), state.getFavourites());
-        assertEquals("Favourites loaded successfully!",
-                state.getMessage());
-    }
+    assertTrue(state.isSuccess());
+    assertEquals(List.of("12345"), state.getFavourites());
+    assertEquals("Favourites loaded successfully!",
+        state.getMessage());
+  }
 
-    /**
-     * Tests loading favourites when no buildings
-     * have been saved.
-     */
-    @Test
-    public void testLoadWithoutSavedFavourites() {
+  /**
+   * Tests loading favourites when no buildings
+   * have been saved.
+   */
+  @Test
+  public void testLoadWithoutSavedFavourites() {
 
-        Path file = tempDir.resolve("favourites.json");
+    Path file = tempDir.resolve("favourites.json");
 
-        JsonFavouriteRepository repository =
-                new JsonFavouriteRepository(file);
+    JsonFavouriteRepository repository =
+        new JsonFavouriteRepository(file);
 
-        LoadFavouritesViewModel viewModel =
-                new LoadFavouritesViewModel();
+    LoadFavouritesViewModel viewModel =
+        new LoadFavouritesViewModel();
 
-        LoadFavouritesPresenter presenter =
-                new LoadFavouritesPresenter(viewModel);
+    LoadFavouritesPresenter presenter =
+        new LoadFavouritesPresenter(viewModel);
 
-        LoadFavouritesInteractor interactor =
-                new LoadFavouritesInteractor(
-                        repository, presenter);
+    LoadFavouritesInteractor interactor =
+        new LoadFavouritesInteractor(
+            repository, presenter);
 
-        LoadFavouritesController controller =
-                new LoadFavouritesController(interactor);
+    LoadFavouritesController controller =
+        new LoadFavouritesController(interactor);
 
-        // Load favourites from an empty repository.
-        controller.execute();
+    // Load favourites from an empty repository.
+    controller.execute();
 
-        // Verify that loading succeeds with an empty list.
-        assertTrue(viewModel.getState().isSuccess());
-        assertTrue(viewModel.getState()
-                .getFavourites().isEmpty());
-    }
+    // Verify that loading succeeds with an empty list.
+    assertTrue(viewModel.getState().isSuccess());
+    assertTrue(viewModel.getState()
+        .getFavourites().isEmpty());
+  }
 }

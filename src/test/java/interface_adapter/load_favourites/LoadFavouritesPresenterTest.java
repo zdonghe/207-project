@@ -16,108 +16,108 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class LoadFavouritesPresenterTest {
 
-    private LoadFavouritesViewModel viewModel;
-    private LoadFavouritesPresenter presenter;
+  private LoadFavouritesViewModel viewModel;
+  private LoadFavouritesPresenter presenter;
 
-    /**
-     * Creates a new ViewModel and presenter before each test.
-     */
-    @BeforeEach
-    public void setUp() {
-        viewModel = new LoadFavouritesViewModel();
-        presenter = new LoadFavouritesPresenter(viewModel);
-    }
+  /**
+   * Creates a new ViewModel and presenter before each test.
+   */
+  @BeforeEach
+  public void setUp() {
+    viewModel = new LoadFavouritesViewModel();
+    presenter = new LoadFavouritesPresenter(viewModel);
+  }
 
-    /**
-     * Tests that successfully loaded favourites
-     * are stored in the ViewModel.
-     */
-    @Test
-    public void testPrepareSuccessView() {
+  /**
+   * Tests that successfully loaded favourites
+   * are stored in the ViewModel.
+   */
+  @Test
+  public void testPrepareSuccessView() {
 
-        // Create output data containing two saved buildings.
-        List<String> favourites = List.of("12345", "67890");
+    // Create output data containing two saved buildings.
+    List<String> favourites = List.of("12345", "67890");
 
-        LoadFavouritesOutputData outputData =
-                new LoadFavouritesOutputData(favourites);
+    LoadFavouritesOutputData outputData =
+        new LoadFavouritesOutputData(favourites);
 
-        // Present the successful result.
-        presenter.prepareSuccessView(outputData);
+    // Present the successful result.
+    presenter.prepareSuccessView(outputData);
 
-        // Retrieve the updated state.
-        LoadFavouritesState state = viewModel.getState();
+    // Retrieve the updated state.
+    LoadFavouritesState state = viewModel.getState();
 
-        // Verify that the ViewModel contains the correct data.
-        assertTrue(state.isSuccess());
-        assertEquals(favourites, state.getFavourites());
-        assertEquals(
-                "Favourites loaded successfully!",
-                state.getMessage());
-    }
+    // Verify that the ViewModel contains the correct data.
+    assertTrue(state.isSuccess());
+    assertEquals(favourites, state.getFavourites());
+    assertEquals(
+        "Favourites loaded successfully!",
+        state.getMessage());
+  }
 
-    /**
-     * Tests that the presenter handles
-     * an empty favourites list successfully.
-     */
-    @Test
-    public void testPrepareEmptyFavourites() {
+  /**
+   * Tests that the presenter handles
+   * an empty favourites list successfully.
+   */
+  @Test
+  public void testPrepareEmptyFavourites() {
 
-        LoadFavouritesOutputData outputData =
-                new LoadFavouritesOutputData(List.of());
+    LoadFavouritesOutputData outputData =
+        new LoadFavouritesOutputData(List.of());
 
-        presenter.prepareSuccessView(outputData);
+    presenter.prepareSuccessView(outputData);
 
-        LoadFavouritesState state = viewModel.getState();
+    LoadFavouritesState state = viewModel.getState();
 
-        // Loading an empty list is still successful.
-        assertTrue(state.isSuccess());
-        assertTrue(state.getFavourites().isEmpty());
-    }
+    // Loading an empty list is still successful.
+    assertTrue(state.isSuccess());
+    assertTrue(state.getFavourites().isEmpty());
+  }
 
-    /**
-     * Tests that the presenter correctly
-     * handles a failure to load favourites.
-     */
-    @Test
-    public void testPrepareFailView() {
+  /**
+   * Tests that the presenter correctly
+   * handles a failure to load favourites.
+   */
+  @Test
+  public void testPrepareFailView() {
 
-        // Simulate a loading error.
-        presenter.prepareFailView("Unable to load favourites.");
+    // Simulate a loading error.
+    presenter.prepareFailView("Unable to load favourites.");
 
-        LoadFavouritesState state = viewModel.getState();
+    LoadFavouritesState state = viewModel.getState();
 
-        // Verify that the failure is represented correctly.
-        assertFalse(state.isSuccess());
-        assertTrue(state.getFavourites().isEmpty());
-        assertEquals(
-                "Unable to load favourites.",
-                state.getMessage());
-    }
+    // Verify that the failure is represented correctly.
+    assertFalse(state.isSuccess());
+    assertTrue(state.getFavourites().isEmpty());
+    assertEquals(
+        "Unable to load favourites.",
+        state.getMessage());
+  }
 
-    /**
-     * Tests that the ViewModel notifies listeners
-     * when the presenter updates its state.
-     */
-    @Test
-    public void testPropertyChangeNotification() {
+  /**
+   * Tests that the ViewModel notifies listeners
+   * when the presenter updates its state.
+   */
+  @Test
+  public void testPropertyChangeNotification() {
 
-        // Track how many state-change notifications occur.
-        AtomicInteger notificationCount = new AtomicInteger();
+    // Track how many state-change notifications occur.
+    AtomicInteger notificationCount = new AtomicInteger();
 
-        // Register a listener with the ViewModel.
-        viewModel.addPropertyChangeListener(event -> {
-            if ("state".equals(event.getPropertyName())) {
-                notificationCount.incrementAndGet();
-            }
-        });
+    // Register a listener with the ViewModel.
+    viewModel.addPropertyChangeListener(event -> {
+      if ("state".equals(event.getPropertyName())) {
+        notificationCount.incrementAndGet();
+      }
+    });
 
-        // Present a successful loading result.
-        LoadFavouritesOutputData outputData =
-                new LoadFavouritesOutputData(List.of("12345"));
+    // Present a successful loading result.
+    LoadFavouritesOutputData outputData =
+        new LoadFavouritesOutputData(List.of("12345"));
 
-        presenter.prepareSuccessView(outputData);
+    presenter.prepareSuccessView(outputData);
 
-        // Verify that the listener was notified.
-        assertEquals(1, notificationCount.get());
-    }
+    // Verify that the listener was notified.
+    assertEquals(1, notificationCount.get());
+  }
 }

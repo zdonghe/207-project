@@ -7,18 +7,18 @@ package use_case.save_favourite;
  */
 public interface SaveFavouriteOutputBoundary {
 
-    /**
-     * Prepares the view when a building is successfully
-     * saved as a favourite.
-     *
-     * @param outputData the data for the saved building
-     */
-    void prepareSuccessView(SaveFavouriteOutputData outputData);
+  /**
+   * Prepares the view when a building is successfully
+   * saved as a favourite.
+   *
+   * @param outputData the data for the saved building
+   */
+  void prepareSuccessView(SaveFavouriteOutputData outputData);
 
-    /**
-     * Prepares the view when saving a favourite fails.
-     *
-     * @param errorMessage a description of why saving failed
-     */
-    void prepareFailView(String errorMessage);
+  /**
+   * Prepares the view when saving a favourite fails.
+   *
+   * @param errorMessage a description of why saving failed
+   */
+  void prepareFailView(String errorMessage);
 }

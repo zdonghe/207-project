@@ -6,14 +6,14 @@ import data_access.FallbackBuildingDataSource;
 import interface_adapter.search.SearchController;
 import interface_adapter.search.SearchPresenter;
 import interface_adapter.search.SearchViewModel;
+import java.nio.file.Path;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
 import use_case.search.BuildingDataSource;
 import use_case.search.SearchInteractor;
+import view.FavouritesPanel;
 import view.MainFrame;
 import view.SearchView;
-import java.nio.file.Path;
-import view.FavouritesPanel;
 
 /** Composition root that wires data sources, use cases, presenters, and views. */
 public final class AppBuilder {

@@ -4,11 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import use_case.search.SearchOutputData;
 import use_case.search.SearchResult;
 
-/** Tests the search presenter's view model updates. */
+/**
+ * Tests the search presenter's view model updates.
+ */
 class SearchPresenterTest {
 
   @Test

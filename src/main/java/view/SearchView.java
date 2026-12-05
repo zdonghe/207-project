@@ -1,5 +1,8 @@
 package view;
 
+import interface_adapter.save_favourite.SaveFavouriteController;
+import interface_adapter.save_favourite.SaveFavouriteState;
+import interface_adapter.save_favourite.SaveFavouriteViewModel;
 import interface_adapter.search.SearchController;
 import interface_adapter.search.SearchRow;
 import interface_adapter.search.SearchState;
@@ -20,9 +23,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
-import interface_adapter.save_favourite.SaveFavouriteController;
-import interface_adapter.save_favourite.SaveFavouriteState;
-import interface_adapter.save_favourite.SaveFavouriteViewModel;
 
 /** Search screen: query field, result table, and status message. */
 public final class SearchView extends JPanel {

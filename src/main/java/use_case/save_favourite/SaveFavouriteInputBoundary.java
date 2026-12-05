@@ -6,11 +6,11 @@ package use_case.save_favourite;
  */
 public interface SaveFavouriteInputBoundary {
 
-    /**
-     * Executes the Save Favourite use case.
-     *
-     * @param inputData the data containing the RSN
-     *                  of the building to save
-     */
-    void execute(SaveFavouriteInputData inputData);
+  /**
+   * Executes the Save Favourite use case.
+   *
+   * @param inputData the data containing the RSN
+   *                  of the building to save
+   */
+  void execute(SaveFavouriteInputData inputData);
 }

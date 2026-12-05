@@ -7,9 +7,9 @@ package use_case.load_favourites;
  */
 public interface LoadFavouritesInputBoundary {
 
-    /**
-     * Executes the Load Favourites use case.
-     * Retrieves all saved favourite buildings.
-     */
-    void execute();
+  /**
+   * Executes the Load Favourites use case.
+   * Retrieves all saved favourite buildings.
+   */
+  void execute();
 }

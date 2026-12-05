@@ -7,24 +7,24 @@ package use_case.save_favourite;
  */
 public class SaveFavouriteOutputData {
 
-    private final String rsn;
+  private final String rsn;
 
-    /**
-     * Constructs the output data for a saved favourite.
-     *
-     * @param rsn the registration number of the saved building
-     */
-    public SaveFavouriteOutputData(String rsn) {
-        this.rsn = rsn;
-    }
+  /**
+   * Constructs the output data for a saved favourite.
+   *
+   * @param rsn the registration number of the saved building
+   */
+  public SaveFavouriteOutputData(String rsn) {
+    this.rsn = rsn;
+  }
 
-    /**
-     * Returns the registration number of the saved building.
-     *
-     * @return the building's RSN
-     */
-    public String getRsn() {
-        return rsn;
-    }
+  /**
+   * Returns the registration number of the saved building.
+   *
+   * @return the building's RSN
+   */
+  public String getRsn() {
+    return rsn;
+  }
 }
 

@@ -5,9 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.beans.PropertyChangeListener;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+
 import org.junit.jupiter.api.Test;
 
-/** Tests the search view model's single-state notification behavior. */
+/**
+ * Tests the search view model's single-state notification behavior.
+ */
 class SearchViewModelTest {
 
   @Test

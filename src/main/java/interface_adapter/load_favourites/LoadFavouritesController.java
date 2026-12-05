@@ -9,25 +9,25 @@ import use_case.load_favourites.LoadFavouritesInputBoundary;
  */
 public class LoadFavouritesController {
 
-    private final LoadFavouritesInputBoundary loadFavouritesUseCase;
+  private final LoadFavouritesInputBoundary loadFavouritesUseCase;
 
-    /**
-     * Constructs the controller for loading favourites.
-     *
-     * @param loadFavouritesUseCase the input boundary
-     *                              for the Load Favourites use case
-     */
-    public LoadFavouritesController(
-            LoadFavouritesInputBoundary loadFavouritesUseCase) {
-        this.loadFavouritesUseCase = loadFavouritesUseCase;
-    }
+  /**
+   * Constructs the controller for loading favourites.
+   *
+   * @param loadFavouritesUseCase the input boundary
+   *                              for the Load Favourites use case
+   */
+  public LoadFavouritesController(
+      LoadFavouritesInputBoundary loadFavouritesUseCase) {
+    this.loadFavouritesUseCase = loadFavouritesUseCase;
+  }
 
-    /**
-     * Executes the Load Favourites use case.
-     */
-    public void execute() {
+  /**
+   * Executes the Load Favourites use case.
+   */
+  public void execute() {
 
-        // Delegate loading to the interactor through its input boundary.
-        loadFavouritesUseCase.execute();
-    }
+    // Delegate loading to the interactor through its input boundary.
+    loadFavouritesUseCase.execute();
+  }
 }

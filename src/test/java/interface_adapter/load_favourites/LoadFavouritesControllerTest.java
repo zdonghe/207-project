@@ -13,52 +13,52 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 public class LoadFavouritesControllerTest {
 
+  /**
+   * Tests that executing the controller
+   * calls the Load Favourites use case once.
+   */
+  @Test
+  public void testExecute() {
+
+    // Create a fake input boundary to track calls.
+    FakeLoadFavouritesInputBoundary fakeInputBoundary =
+        new FakeLoadFavouritesInputBoundary();
+
+    // Create the controller using the fake dependency.
+    LoadFavouritesController controller =
+        new LoadFavouritesController(fakeInputBoundary);
+
+    // Simulate a user requesting their saved favourites.
+    controller.execute();
+
+    // Verify that the controller called the use case.
+    assertEquals(1, fakeInputBoundary.getExecutionCount());
+  }
+
+  /**
+   * Fake input boundary that counts how many times
+   * the Load Favourites use case is executed.
+   */
+  private static class FakeLoadFavouritesInputBoundary
+      implements LoadFavouritesInputBoundary {
+
+    private int executionCount;
+
     /**
-     * Tests that executing the controller
-     * calls the Load Favourites use case once.
+     * Records a call to the Load Favourites use case.
      */
-    @Test
-    public void testExecute() {
-
-        // Create a fake input boundary to track calls.
-        FakeLoadFavouritesInputBoundary fakeInputBoundary =
-                new FakeLoadFavouritesInputBoundary();
-
-        // Create the controller using the fake dependency.
-        LoadFavouritesController controller =
-                new LoadFavouritesController(fakeInputBoundary);
-
-        // Simulate a user requesting their saved favourites.
-        controller.execute();
-
-        // Verify that the controller called the use case.
-        assertEquals(1, fakeInputBoundary.getExecutionCount());
+    @Override
+    public void execute() {
+      executionCount++;
     }
 
     /**
-     * Fake input boundary that counts how many times
-     * the Load Favourites use case is executed.
+     * Returns the number of execution requests.
+     *
+     * @return the execution count
      */
-    private static class FakeLoadFavouritesInputBoundary
-            implements LoadFavouritesInputBoundary {
-
-        private int executionCount;
-
-        /**
-         * Records a call to the Load Favourites use case.
-         */
-        @Override
-        public void execute() {
-            executionCount++;
-        }
-
-        /**
-         * Returns the number of execution requests.
-         *
-         * @return the execution count
-         */
-        public int getExecutionCount() {
-            return executionCount;
-        }
+    public int getExecutionCount() {
+      return executionCount;
     }
+  }
 }

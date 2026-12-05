@@ -10,32 +10,32 @@ import use_case.save_favourite.SaveFavouriteInputData;
  */
 public class SaveFavouriteController {
 
-    private final SaveFavouriteInputBoundary saveFavouriteUseCase;
+  private final SaveFavouriteInputBoundary saveFavouriteUseCase;
 
-    /**
-     * Constructs the controller for saving favourites.
-     *
-     * @param saveFavouriteUseCase the input boundary
-     *                             for the Save Favourite use case
-     */
-    public SaveFavouriteController(
-            SaveFavouriteInputBoundary saveFavouriteUseCase) {
-        this.saveFavouriteUseCase = saveFavouriteUseCase;
-    }
+  /**
+   * Constructs the controller for saving favourites.
+   *
+   * @param saveFavouriteUseCase the input boundary
+   *                             for the Save Favourite use case
+   */
+  public SaveFavouriteController(
+      SaveFavouriteInputBoundary saveFavouriteUseCase) {
+    this.saveFavouriteUseCase = saveFavouriteUseCase;
+  }
 
-    /**
-     * Executes the Save Favourite use case.
-     *
-     * @param rsn the registration number of the building
-     *            that the user wants to save
-     */
-    public void execute(String rsn) {
+  /**
+   * Executes the Save Favourite use case.
+   *
+   * @param rsn the registration number of the building
+   *            that the user wants to save
+   */
+  public void execute(String rsn) {
 
-        // Create the input data containing the selected building's RSN.
-        SaveFavouriteInputData inputData =
-                new SaveFavouriteInputData(rsn);
+    // Create the input data containing the selected building's RSN.
+    SaveFavouriteInputData inputData =
+        new SaveFavouriteInputData(rsn);
 
-        // Pass the input data to the interactor through its interface.
-        saveFavouriteUseCase.execute(inputData);
-    }
+    // Pass the input data to the interactor through its interface.
+    saveFavouriteUseCase.execute(inputData);
+  }
 }

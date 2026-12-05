@@ -6,7 +6,9 @@ import org.junit.jupiter.api.Test;
 import use_case.search.SearchInputBoundary;
 import use_case.search.SearchInputData;
 
-/** Tests that the controller forwards the view query to the search interactor. */
+/**
+ * Tests that the controller forwards the view query to the search interactor.
+ */
 class SearchControllerTest {
 
   @Test

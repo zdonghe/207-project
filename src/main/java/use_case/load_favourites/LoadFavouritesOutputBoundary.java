@@ -7,17 +7,17 @@ package use_case.load_favourites;
  */
 public interface LoadFavouritesOutputBoundary {
 
-    /**
-     * Prepares the view when favourites are successfully loaded.
-     *
-     * @param outputData the data containing saved building RSNs
-     */
-    void prepareSuccessView(LoadFavouritesOutputData outputData);
+  /**
+   * Prepares the view when favourites are successfully loaded.
+   *
+   * @param outputData the data containing saved building RSNs
+   */
+  void prepareSuccessView(LoadFavouritesOutputData outputData);
 
-    /**
-     * Prepares the view when loading favourites fails.
-     *
-     * @param errorMessage a description of why loading failed
-     */
-    void prepareFailView(String errorMessage);
+  /**
+   * Prepares the view when loading favourites fails.
+   *
+   * @param errorMessage a description of why loading failed
+   */
+  void prepareFailView(String errorMessage);
 }
