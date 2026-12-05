@@ -2,6 +2,7 @@ package interface_adapter.load_favourites;
 
 import java.util.ArrayList;
 import java.util.List;
+import entity.Building;
 
 /**
  * Represents the current state of the Load Favourites use case.
@@ -13,6 +14,7 @@ public class LoadFavouritesState {
     private List<String> favourites = new ArrayList<>();
     private String message = "";
     private boolean success;
+    private List<Building> buildings = List.of();
 
     /**
      * Returns the list of saved favourite building RSNs.
@@ -67,4 +69,15 @@ public class LoadFavouritesState {
     public void setSuccess(boolean success) {
         this.success = success;
     }
+
+    /** Returns the retrieved details of saved buildings. */
+    public List<Building> getBuildings() {
+        return buildings;
+    }
+
+    /** Updates the retrieved building details. */
+    public void setBuildings(List<Building> buildings) {
+        this.buildings = List.copyOf(buildings);
+    }
+
 }

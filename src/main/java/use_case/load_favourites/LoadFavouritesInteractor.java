@@ -2,6 +2,9 @@ package use_case.load_favourites;
 
 import java.io.IOException;
 import java.util.List;
+import entity.Building;
+import java.util.ArrayList;
+import java.util.List;
 
 import use_case.save_favourite.FavouriteRepository;
 
@@ -15,6 +18,7 @@ public class LoadFavouritesInteractor
 
     private final FavouriteRepository favouriteRepository;
     private final LoadFavouritesOutputBoundary outputBoundary;
+    private FavouriteBuildingLookup buildingLookup;
 
     /**
      * Constructs the Load Favourites interactor.
@@ -30,6 +34,32 @@ public class LoadFavouritesInteractor
         this.outputBoundary = outputBoundary;
     }
 
+    /** Creates an interactor that also retrieves building details. */
+    public LoadFavouritesInteractor(
+            FavouriteRepository repository,
+            LoadFavouritesOutputBoundary outputBoundary,
+            FavouriteBuildingLookup buildingLookup) {
+
+        this(repository, outputBoundary);
+        this.buildingLookup = buildingLookup;
+    }
+
+    /** Creates output data with saved IDs and available building details. */
+    private LoadFavouritesOutputData createOutputData(
+            List<String> favourites) {
+
+        List<Building> buildings = new ArrayList<>();
+
+        if (buildingLookup != null) {
+            for (String rsn : favourites) {
+                buildingLookup.findByRsn(rsn).ifPresent(buildings::add);
+            }
+        }
+
+        return new LoadFavouritesOutputData(favourites, buildings);
+    }
+
+
     /**
      * Executes the Load Favourites use case.
      * Retrieves all saved building RSNs.
@@ -42,7 +72,7 @@ public class LoadFavouritesInteractor
 
             // Create the output data containing the favourites.
             LoadFavouritesOutputData outputData =
-                    new LoadFavouritesOutputData(favourites);
+                        createOutputData(favourites);
 
             // Notify the presenter that loading succeeded.
             outputBoundary.prepareSuccessView(outputData);

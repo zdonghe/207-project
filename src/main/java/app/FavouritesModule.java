@@ -11,6 +11,9 @@ import java.nio.file.Path;
 import use_case.load_favourites.LoadFavouritesInteractor;
 import use_case.save_favourite.FavouriteRepository;
 import use_case.save_favourite.SaveFavouriteInteractor;
+import data_access.load_favourites.SearchFavouriteBuildingLookup;
+import use_case.search.BuildingDataSource;
+
 
 /** Connects the Save and Load Favourites use cases. */
 public class FavouritesModule {
@@ -20,8 +23,11 @@ public class FavouritesModule {
     private final SaveFavouriteViewModel saveViewModel;
     private final LoadFavouritesViewModel loadViewModel;
 
-    /** Creates the favourites components using one shared repository. */
     public FavouritesModule(Path filePath) {
+        this(filePath, null);
+    }
+    //** Creates favourites components with access to building details. */
+    public FavouritesModule(Path filePath, BuildingDataSource dataSource) {
         FavouriteRepository repository =
                 new JsonFavouriteRepository(filePath);
 
@@ -37,8 +43,19 @@ public class FavouritesModule {
         loadViewModel = new LoadFavouritesViewModel();
         LoadFavouritesPresenter loadPresenter =
                 new LoadFavouritesPresenter(loadViewModel);
-        LoadFavouritesInteractor loadInteractor =
-                new LoadFavouritesInteractor(repository, loadPresenter);
+
+        LoadFavouritesInteractor loadInteractor;
+
+        if (dataSource == null) {
+            loadInteractor = new LoadFavouritesInteractor(
+                    repository, loadPresenter);
+        } else {
+            loadInteractor = new LoadFavouritesInteractor(
+                    repository,
+                    loadPresenter,
+                    new SearchFavouriteBuildingLookup(dataSource));
+        }
+
         loadController = new LoadFavouritesController(loadInteractor);
     }
 

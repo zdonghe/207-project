@@ -38,6 +38,7 @@ public class LoadFavouritesPresenter
 
         // Populate it with the saved building RSNs.
         state.setFavourites(outputData.getFavourites());
+        state.setBuildings(outputData.getBuildings());
         state.setMessage("Favourites loaded successfully!");
         state.setSuccess(true);
 

@@ -28,7 +28,9 @@ public final class AppBuilder {
     SearchInteractor interactor = new SearchInteractor(dataSource, presenter);
     SearchController controller = new SearchController(interactor);
     FavouritesModule favourites =
-            new FavouritesModule(Path.of("favourites.json"));
+            new FavouritesModule(
+                    Path.of("favourites.json"),
+                    dataSource);
     SearchView searchView = new SearchView(
             controller,
             viewModel,
