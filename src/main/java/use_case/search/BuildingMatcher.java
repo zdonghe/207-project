@@ -1,10 +1,12 @@
 package use_case.search;
 
 import entity.Building;
-import java.util.Locale;
+import use_case.search.normalization.SearchTextNormalizer;
 
 /** Matches and ranks buildings against a search query. */
 public final class BuildingMatcher {
+  private static final SearchTextNormalizer NORMALIZER = new SearchTextNormalizer();
+
   private BuildingMatcher() {
   }
 
@@ -27,6 +29,9 @@ public final class BuildingMatcher {
       return true;
     }
     String key = normalize(raw);
+    if (key.isBlank()) {
+      return false;
+    }
     String wardKey = normalizeWard(key);
     String address = normalize(building.getAddress());
     String wardName = normalize(building.getWardName());
@@ -66,6 +71,9 @@ public final class BuildingMatcher {
       return 0;
     }
     final String key = normalize(raw);
+    if (key.isBlank()) {
+      return 5;
+    }
     final String wardKey = normalizeWard(key);
     final String address = normalize(result.getAddress());
     final String ward = normalize(result.getWard());
@@ -89,20 +97,13 @@ public final class BuildingMatcher {
   }
 
   /**
-   * Normalizes text for matching by removing punctuation and collapsing spaces.
+   * Normalizes text for matching through the normalization chain.
    *
    * @param value the text to normalize
    * @return the normalized text
    */
   public static String normalize(String value) {
-    if (value == null) {
-      return "";
-    }
-    String normalized = value.toUpperCase(Locale.ROOT)
-        .replace("'", "")
-        .replace("’", "")
-        .replaceAll("[^A-Z0-9 ]", " ");
-    return normalized.replaceAll("\\s+", " ").trim();
+    return NORMALIZER.normalize(value);
   }
 
   private static String normalizeWard(String normalizedQuery) {

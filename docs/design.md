@@ -18,6 +18,7 @@ Current implementation:
 - Search use case, controller, presenter, view model, and search screen implemented.
 - Search reads live CKAN data and falls back to a bundled BALLIOL snapshot.
 - Search requests run off the event dispatch thread, and results render back on it.
+- Search text normalization uses a Chain of Responsibility.
 - CKAN JSON is parsed with Gson 2.15.0 over the Java 11 `HttpClient`.
 - Detail, compare, and save/load planned.
 
@@ -56,6 +57,12 @@ bundled BALLIOL snapshot; successful live results are not written to disk.
 same rules. CKAN requests are capped at 10,000 records, and the status message
 warns when results are partial.
 
+`BuildingMatcher` delegates normalization to `SearchTextNormalizer`, a Chain of
+Responsibility. The handlers trim and uppercase text, remove accents, remove unit
+suffixes, remove punctuation, expand street types, expand directions, and collapse
+whitespace. `BuildingMatcher` stays the public facade, so callers do not depend on
+the chain structure.
+
 ### Detail (planned)
 
 ![Detail sequence](diagrams/detail-sequence.svg)
@@ -77,17 +84,19 @@ Implemented:
 - **Adapter:** `CkanApiClient` implements `BuildingDataSource`, hiding HTTP and JSON details from the search use case.
 - **Repository:** `CachedBuildingRepository` hides the bundled snapshot behind `BuildingDataSource`.
 - **Observer:** presenters update view models, and views observe those updates in the search slice.
+- **Chain of Responsibility:** `SearchTextNormalizer` passes search text through normalization handlers. Each handler applies one rule and forwards the result.
+
+![Query normalization chain](diagrams/normalization-chain.svg)
 
 Planned:
 
-- **Strategy:** address normalization rules and ranking strategies.
-- **Chain of Responsibility:** address normalization handlers.
+- **Strategy:** alternative ranking strategies.
 
 The planned patterns are part of the target design. They should not be described as implemented until the code exists.
 
 ## Design principles
 
-- **SRP:** entity rules, the API adapter, the cache repository, the record mapper, and the query matcher have separate responsibilities.
+- **SRP:** entity rules, the API adapter, the cache repository, the record mapper, the query matcher, and each normalization handler have separate responsibilities.
 - **DIP:** the search interactor depends on `BuildingDataSource`, not on HTTP or file APIs. Data access implements the interface.
 - **ISP:** small interfaces keep each use case dependent only on the operations it needs.
 - **OCP:** new normalization and ranking rules are a planned extension. The current matcher keeps that logic separate from the interactor.

@@ -1,0 +1,44 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+interface NormalizationHandler {
+  + setNext(next : NormalizationHandler) : void
+  + handle(value : String) : String
+}
+
+abstract class AbstractNormalizationHandler {
+  - next : NormalizationHandler
+  + setNext(next : NormalizationHandler) : void
+  + handle(value : String) : String
+  # normalize(value : String) : String
+}
+
+class TrimCaseHandler
+class AccentHandler
+class UnitHandler
+class PunctuationHandler
+class StreetTypeHandler
+class DirectionHandler
+class WhitespaceHandler
+
+class SearchTextNormalizer {
+  - first : NormalizationHandler
+  + normalize(value : String) : String
+}
+
+class BuildingMatcher <<facade>> {
+  + normalize(value : String) : String
+}
+
+NormalizationHandler <|.. AbstractNormalizationHandler
+AbstractNormalizationHandler <|-- TrimCaseHandler
+AbstractNormalizationHandler <|-- AccentHandler
+AbstractNormalizationHandler <|-- UnitHandler
+AbstractNormalizationHandler <|-- PunctuationHandler
+AbstractNormalizationHandler <|-- StreetTypeHandler
+AbstractNormalizationHandler <|-- DirectionHandler
+AbstractNormalizationHandler <|-- WhitespaceHandler
+AbstractNormalizationHandler --> NormalizationHandler : next
+SearchTextNormalizer --> NormalizationHandler : first
+BuildingMatcher --> SearchTextNormalizer
+@enduml
