@@ -1,5 +1,6 @@
 @startuml
 skinparam classAttributeIconSize 0
+title Query normalization pipeline
 
 interface NormalizationHandler {
   + setNext(next : NormalizationHandler) : void
@@ -26,7 +27,7 @@ class SearchTextNormalizer {
   + normalize(value : String) : String
 }
 
-class BuildingMatcher <<facade>> {
+class BuildingMatcher {
   + normalize(value : String) : String
 }
 
@@ -41,4 +42,14 @@ AbstractNormalizationHandler <|-- WhitespaceHandler
 AbstractNormalizationHandler --> NormalizationHandler : next
 SearchTextNormalizer --> NormalizationHandler : first
 BuildingMatcher --> SearchTextNormalizer
+
+note right of SearchTextNormalizer
+  Builds the ordered filter chain.
+  All filters run; no short-circuit.
+end note
+
+note bottom of AbstractNormalizationHandler
+  Order: trim/case -> accents -> units -> punctuation
+  -> street types -> directions -> whitespace
+end note
 @enduml

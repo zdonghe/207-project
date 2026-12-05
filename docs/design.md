@@ -18,7 +18,7 @@ Current implementation:
 - Search use case, controller, presenter, view model, and search screen implemented.
 - Search reads live CKAN data and falls back to a bundled BALLIOL snapshot.
 - Search requests run off the event dispatch thread, and results render back on it.
-- Search text normalization uses a Chain of Responsibility.
+- Search text normalization uses an ordered Pipes and Filters pipeline with Template Method handlers.
 - CKAN JSON is parsed with Gson 2.15.0 over the Java 11 `HttpClient`.
 - Detail, compare, and save/load planned.
 
@@ -57,11 +57,14 @@ bundled BALLIOL snapshot; successful live results are not written to disk.
 same rules. CKAN requests are capped at 10,000 records, and the status message
 warns when results are partial.
 
-`BuildingMatcher` delegates normalization to `SearchTextNormalizer`, a Chain of
-Responsibility. The handlers trim and uppercase text, remove accents, remove unit
-suffixes, remove punctuation, expand street types, expand directions, and collapse
-whitespace. `BuildingMatcher` stays the public facade, so callers do not depend on
-the chain structure.
+`BuildingMatcher` delegates normalization to `SearchTextNormalizer`, an ordered
+Pipes and Filters pipeline. The filters trim and uppercase text, remove accents,
+remove unit suffixes, remove punctuation, expand street types, expand directions,
+and collapse whitespace. `AbstractNormalizationHandler` uses Template Method: it
+fixes the forwarding algorithm, and each subclass supplies one transformation.
+All filters run, so this is intentionally not classic Chain of Responsibility.
+BuildingMatcher stays the public entry point, so callers do not depend on the
+pipeline structure.
 
 ### Detail (planned)
 
@@ -84,9 +87,10 @@ Implemented:
 - **Adapter:** `CkanApiClient` implements `BuildingDataSource`, hiding HTTP and JSON details from the search use case.
 - **Repository:** `CachedBuildingRepository` hides the bundled snapshot behind `BuildingDataSource`.
 - **Observer:** presenters update view models, and views observe those updates in the search slice.
-- **Chain of Responsibility:** `SearchTextNormalizer` passes search text through normalization handlers. Each handler applies one rule and forwards the result.
+- **Pipes and Filters:** `SearchTextNormalizer` passes search text through ordered normalization filters.
+- **Template Method:** `AbstractNormalizationHandler.handle` fixes the forwarding algorithm, and each filter supplies one transformation.
 
-![Query normalization chain](diagrams/normalization-chain.svg)
+![Query normalization pipeline](diagrams/normalization-chain.svg)
 
 Planned:
 
@@ -99,7 +103,7 @@ The planned patterns are part of the target design. They should not be described
 - **SRP:** entity rules, the API adapter, the cache repository, the record mapper, the query matcher, and each normalization handler have separate responsibilities.
 - **DIP:** the search interactor depends on `BuildingDataSource`, not on HTTP or file APIs. Data access implements the interface.
 - **ISP:** small interfaces keep each use case dependent only on the operations it needs.
-- **OCP:** new normalization and ranking rules are a planned extension. The current matcher keeps that logic separate from the interactor.
+- **OCP:** new normalization rules are added by implementing one filter and inserting it into `SearchTextNormalizer`; `BuildingMatcher` and `SearchInteractor` do not change. New ranking strategies remain planned.
 
 ## Diagram sources
 

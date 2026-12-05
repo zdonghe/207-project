@@ -30,7 +30,24 @@ class SearchTextNormalizerTest {
   @Test
   void removesUnitSuffixes() {
     assertEquals("44 BALLIOL STREET", normalizer.normalize("44 Balliol St Unit 5"));
+    assertEquals("44 BALLIOL STREET", normalizer.normalize("44 Balliol St Unit. 5"));
+    assertEquals("44 BALLIOL STREET", normalizer.normalize("44 Balliol St Apt. 5"));
+    assertEquals("44 BALLIOL STREET", normalizer.normalize("44 Balliol St Ste. 5"));
     assertEquals("44 BALLIOL STREET", normalizer.normalize("44 Balliol St #5"));
+  }
+
+  @Test
+  void doesNotTreatSainteAsSuite() {
+    assertEquals("STE CATHERINE STREET", normalizer.normalize("Ste-Catherine St"));
+    assertEquals("STE ANNES STREET", normalizer.normalize("Ste. Anne's St"));
+  }
+
+  @Test
+  void expandsFullDirectionWordsAfterStreetTypes() {
+    assertEquals("123 MAIN STREET NORTH", normalizer.normalize("123 Main St North"));
+    assertEquals("123 MAIN STREET SOUTH", normalizer.normalize("123 Main St South"));
+    assertEquals("123 MAIN STREET EAST", normalizer.normalize("123 Main St East"));
+    assertEquals("123 MAIN STREET WEST", normalizer.normalize("123 Main St West"));
   }
 
   @Test

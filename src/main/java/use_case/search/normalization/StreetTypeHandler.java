@@ -19,8 +19,10 @@ final class StreetTypeHandler extends AbstractNormalizationHandler {
       Map.entry("PKWY", "PARKWAY"),
       Map.entry("CT", "COURT"),
       Map.entry("HWY", "HIGHWAY"));
-  private static final Set<String> DIRECTIONS =
-      Set.of("N", "S", "E", "W", "NE", "NW", "SE", "SW");
+  private static final Set<String> DIRECTIONS = Set.of(
+      "N", "S", "E", "W", "NE", "NW", "SE", "SW",
+      "NORTH", "SOUTH", "EAST", "WEST",
+      "NORTHEAST", "NORTHWEST", "SOUTHEAST", "SOUTHWEST");
 
   @Override
   protected String normalize(String value) {

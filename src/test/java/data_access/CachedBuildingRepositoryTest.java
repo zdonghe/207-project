@@ -62,6 +62,13 @@ class CachedBuildingRepositoryTest {
   }
 
   @Test
+  void addressVariantsMatchCachedBuilding() {
+    assertEquals(1, repository.search("44 Balliol Street").getBuildings().size());
+    assertEquals(1, repository.search("44 Balliol St Unit 5").getBuildings().size());
+    assertEquals(1, repository.search("44 Balliol St Apt. 5").getBuildings().size());
+  }
+
+  @Test
   void wardSearchAcceptsWardPrefix() {
     BuildingSearchResult result = repository.search("Ward 12");
 
