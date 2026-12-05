@@ -152,6 +152,61 @@ class EvaluationTest {
   }
 
   @Test
+  void getItemRejectsBlankName() {
+    Evaluation evaluation = evaluation(
+        2025, 85, List.of(new EvaluationItem("Windows", "Building", 3, 1.0, "")));
+
+    assertTrue(evaluation.getItem("  ").isEmpty());
+  }
+
+  @Test
+  void getItemsInCategoryRejectsBlankCategory() {
+    Evaluation evaluation = evaluation(
+        2025, 85, List.of(new EvaluationItem("Windows", "Building", 3, 1.0, "")));
+
+    assertTrue(evaluation.getItemsInCategory(null).isEmpty());
+    assertTrue(evaluation.getItemsInCategory("  ").isEmpty());
+  }
+
+  @Test
+  void improvementWithNullPreviousIsFalse() {
+    assertFalse(evaluation(2025, 85, List.of()).isImprovementOver(null));
+  }
+
+  @Test
+  void changedItemsWithNullPreviousIsEmpty() {
+    assertTrue(evaluation(2025, 85, List.of()).getChangedItems(null).isEmpty());
+  }
+
+  @Test
+  void changedItemsSkipsNotApplicableItems() {
+    Evaluation earlier = evaluation(
+        2023, 70, List.of(new EvaluationItem("Pools", "Amenities", null, 1.0, "")));
+    Evaluation later = evaluation(
+        2025, 80, List.of(new EvaluationItem("Pools", "Amenities", null, 1.0, "")));
+
+    assertTrue(later.getChangedItems(earlier).isEmpty());
+  }
+
+  @Test
+  void proactiveAndReactiveScoresAreExposed() {
+    Evaluation evaluation = new Evaluation(
+        "4153770", 2025, LocalDate.of(2025, 6, 1), 85, 80, 5, List.of());
+
+    assertEquals(80, evaluation.getProactiveScore().intValue());
+    assertEquals(5, evaluation.getReactiveScore().intValue());
+  }
+
+  @Test
+  void itemExposesWeightAndDescription() {
+    EvaluationItem item = new EvaluationItem(
+        "Windows", "Building", 3, 1.5, "Window condition");
+
+    assertEquals(1.5, item.getWeight());
+    assertEquals("Window condition", item.getDescription());
+  }
+
+  @Test
   void itemSeverityAndNormalizedScoreTrackTheScore() {
     EvaluationItem high = new EvaluationItem("Pest control log", "Health", 0, 1.0, "");
     EvaluationItem medium = new EvaluationItem("Balcony guards", "Safety", 1, 1.0, "");
