@@ -142,12 +142,13 @@ mvn compile exec:java
 
 ### Use Case 4: Save and Load Favourites
 
-| Field           | Value                                                                                         |
-| --------------- | --------------------------------------------------------------------------------------------- |
-| Primary actor   | Prospective tenant                                                                            |
-| Preconditions   | The application is running.                                                                   |
-| Trigger         | The tenant asks to save a building or load the saved favourites.                               |
-| Success outcome | The building is saved, and saved favourites are displayed when the tenant loads them.          |
+| Field           | Value                                                                                             |
+| --------------- | ---------------------------------------------------------------------------------------------     |
+| Primary actor   | Prospective tenant                                                                                |
+| Preconditions   | The application is running.                                                                       |
+| Trigger | The tenant asks to save, load, or remove a favourite.                                                     |
+| Success outcome | The tenant can save, load, and remove favourites, with changes persisted to the favourites file.  |
+
 
 **Main success scenario: save a favourite**
 
@@ -164,6 +165,15 @@ mvn compile exec:java
 3. The system resolves the saved building IDs to buildings.
 4. The system displays the saved favourites.
 
+**Additional operation: remove a favourite**
+
+1. The tenant opens their saved favourites list.
+2. The tenant selects a building to remove.
+3. The tenant clicks "Remove Favourite".
+4. The system checks that the building is saved.
+5. The system removes the building ID from the favourites file.
+6. The system refreshes the favourites list and confirms the removal.
+
 <details>
 <summary>Extensions</summary>
 
@@ -172,6 +182,9 @@ mvn compile exec:java
 - **4a. The favourites file cannot be written.** The system explains the problem and keeps the selection so the tenant can try again.
 - **Load 2a. The favourites file is missing.** The system starts with an empty favourites list.
 - **Load 2b. The favourites file is corrupt.** The system starts with an empty favourites list and explains what happened.
+- **Remove 2a. No building is selected.** The system asks the tenant to select a favourite.
+- **Remove 4a. The building is not saved.** The system explains that the building is not in favourites.
+- **Remove 5a. The favourites file cannot be updated.** The system displays an error message and does not confirm the removal.
 
 </details>
 

@@ -6,6 +6,7 @@ import data_access.FallbackBuildingDataSource;
 import interface_adapter.search.SearchController;
 import interface_adapter.search.SearchPresenter;
 import interface_adapter.search.SearchViewModel;
+import java.nio.file.Path;
 import interface_adapter.view_history.HistoryController;
 import interface_adapter.view_history.HistoryPresenter;
 import interface_adapter.view_history.HistoryViewModel;
@@ -19,18 +20,15 @@ import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
 import use_case.search.BuildingDataSource;
 import use_case.search.SearchInteractor;
+import view.FavouritesPanel;
 import use_case.view_history.HistoryInteractor;
 import view.HistoryView;
 import view.MainFrame;
 import view.SearchView;
 
-/**
- * Composition root that wires data sources, use cases, presenters, and views.
- */
+/** Composition root that wires data sources, use cases, presenters, and views. */
 public final class AppBuilder {
-  /**
-   * Builds the search screen and shows the main window.
-   */
+  /** Builds the search screen and shows the main window. */
   public MainFrame build() {
     applySystemLookAndFeel();
     BuildingDataSource dataSource = new FallbackBuildingDataSource(
@@ -40,7 +38,22 @@ public final class AppBuilder {
     SearchPresenter presenter = new SearchPresenter(viewModel);
     SearchInteractor interactor = new SearchInteractor(dataSource, presenter);
     SearchController controller = new SearchController(interactor);
-    SearchView searchView = new SearchView(controller, viewModel);
+    FavouritesModule favourites =
+            new FavouritesModule(
+                    Path.of("favourites.json"),
+                    dataSource);
+    SearchView searchView = new SearchView(
+            controller,
+            viewModel,
+            favourites.getSaveController(),
+            favourites.getSaveViewModel());
+
+    FavouritesPanel favouritesPanel = new FavouritesPanel(
+        favourites.getLoadController(),
+        favourites.getLoadViewModel(),
+        favourites.getRemoveController(),
+        favourites.getRemoveViewModel());
+
 
     HistoryViewModel historyViewModel = new HistoryViewModel();
     HistoryPresenter historyPresenter = new HistoryPresenter(historyViewModel);
@@ -54,6 +67,7 @@ public final class AppBuilder {
       frame.showCard("history");
     });
     frame.addCard("search", "Search", searchView);
+    frame.addCard("favourites", "Favourites", favouritesPanel);
     frame.addCard("history", "Building history", historyView);
     frame.showCard("search");
     frame.setVisible(true);

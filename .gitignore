@@ -10,3 +10,4 @@ out/
 .classpath
 *.log
 .DS_Store
+favourites.json
