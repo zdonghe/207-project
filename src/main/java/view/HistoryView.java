@@ -53,6 +53,7 @@ public final class HistoryView extends JPanel {
   private final DefaultListModel<String> changeModel = new DefaultListModel<>();
   private final JPanel content = new JPanel();
   private boolean loading;
+  private String pendingId;
 
   /**
    * Creates the history screen.
@@ -118,20 +119,25 @@ public final class HistoryView extends JPanel {
 
   /**
    * Loads and shows the evaluation history of the building with the given ID.
+   *
+   * <p>If another building is still loading, this request waits for it and then loads. When
+   * several requests arrive meanwhile, only the latest one is loaded.
    */
   public void showBuilding(String rsn) {
+    final String id = rsn == null ? "" : rsn.trim();
+    idField.setText(id);
+    statusLabel.setText("Loading building " + id + "...");
     if (loading) {
+      pendingId = id;
       return;
     }
     loading = true;
-    idField.setText(rsn.trim());
     showButton.setEnabled(false);
     idField.setEnabled(false);
-    statusLabel.setText("Loading building " + rsn.trim() + "...");
     new SwingWorker<Void, Void>() {
       @Override
       protected Void doInBackground() {
-        controller.execute(rsn);
+        controller.execute(id);
         return null;
       }
 
@@ -146,6 +152,11 @@ public final class HistoryView extends JPanel {
           Thread.currentThread().interrupt();
         } catch (ExecutionException ex) {
           showError("The building history failed to load unexpectedly. Try again.");
+        }
+        String next = pendingId;
+        pendingId = null;
+        if (next != null) {
+          showBuilding(next);
         }
       }
     }.execute();
