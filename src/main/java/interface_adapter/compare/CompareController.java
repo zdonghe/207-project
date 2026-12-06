@@ -3,7 +3,7 @@ package interface_adapter.compare;
 import use_case.compare.CompareInputBoundary;
 import use_case.compare.CompareInputData;
 
-/** Receives a comparison request from a future detail/selection view. */
+/** Receives a comparison request from a comparison entry point. */
 public final class CompareController {
   private final CompareInputBoundary inputBoundary;
 

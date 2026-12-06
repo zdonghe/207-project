@@ -2,7 +2,7 @@ package interface_adapter.compare;
 
 import use_case.compare.CompareOutputData;
 
-/** Immutable observable state for a future comparison view. */
+/** Immutable observable state for the comparison view. */
 public final class CompareState {
   private final CompareOutputData comparison;
   private final String message;
