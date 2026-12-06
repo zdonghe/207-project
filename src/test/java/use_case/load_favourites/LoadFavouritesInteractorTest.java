@@ -1,12 +1,17 @@
 package use_case.load_favourites;
 
+import entity.Building;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.save_favourite.FavouriteRepository;
+import use_case.search.BuildingDataAccessException;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -89,6 +94,74 @@ public class LoadFavouritesInteractorTest {
         presenter.failureMessage);
 
     assertNull(presenter.successData);
+  }
+
+  @Test
+  public void testLoadIncludesBuildingDetails() {
+    Building building = building("12345");
+    FakeBuildingLookup lookup = new FakeBuildingLookup();
+    lookup.buildings.put("12345", building);
+    repository.favourites.add("12345");
+    LoadFavouritesInteractor withLookup =
+        new LoadFavouritesInteractor(repository, presenter, lookup);
+
+    withLookup.execute();
+
+    assertNotNull(presenter.successData);
+    assertEquals(List.of("12345"), presenter.successData.getFavourites());
+    assertEquals(List.of(building), presenter.successData.getBuildings());
+    assertNull(presenter.failureMessage);
+  }
+
+  @Test
+  public void testLoadMissingBuildingDetails() {
+    FakeBuildingLookup lookup = new FakeBuildingLookup();
+    repository.favourites.add("12345");
+    LoadFavouritesInteractor withLookup =
+        new LoadFavouritesInteractor(repository, presenter, lookup);
+
+    withLookup.execute();
+
+    assertNotNull(presenter.successData);
+    assertEquals(List.of("12345"), presenter.successData.getFavourites());
+    assertTrue(presenter.successData.getBuildings().isEmpty());
+  }
+
+  @Test
+  public void testLookupFailureKeepsFavourite() {
+    FakeBuildingLookup lookup = new FakeBuildingLookup();
+    lookup.failOnFind = true;
+    repository.favourites.add("12345");
+    LoadFavouritesInteractor withLookup =
+        new LoadFavouritesInteractor(repository, presenter, lookup);
+
+    withLookup.execute();
+
+    assertNotNull(presenter.successData);
+    assertEquals(List.of("12345"), presenter.successData.getFavourites());
+    assertTrue(presenter.successData.getBuildings().isEmpty());
+  }
+
+  /**
+   * Fake building lookup that returns buildings from an in-memory map.
+   */
+  private static class FakeBuildingLookup implements FavouriteBuildingLookup {
+    private final Map<String, Building> buildings = new HashMap<>();
+    private boolean failOnFind;
+
+    @Override
+    public Optional<Building> findByRsn(String rsn) {
+      if (failOnFind) {
+        throw new BuildingDataAccessException("Simulated lookup failure");
+      }
+      return Optional.ofNullable(buildings.get(rsn));
+    }
+  }
+
+  private static Building building(String rsn) {
+    return new Building(
+        rsn, "1 TEST ST", "12", "Test Ward", 1950, 1, 1,
+        "PRIVATE", "", 0.0, 0.0);
   }
 
   /**

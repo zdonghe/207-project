@@ -63,7 +63,7 @@ public final class SearchView extends JPanel {
     setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
     add(buildQueryBar(), BorderLayout.NORTH);
     add(buildTable(), BorderLayout.CENTER);
-    add(statusLabel, BorderLayout.SOUTH);
+    add(buildSouthPanel(), BorderLayout.SOUTH);
 
     searchButton.addActionListener(event -> runSearch());
     queryField.addActionListener(event -> runSearch());
@@ -94,8 +94,18 @@ public final class SearchView extends JPanel {
     bar.add(new JLabel("Address, ward, or building ID:"));
     bar.add(queryField);
     bar.add(searchButton);
-    bar.add(saveButton);
     return bar;
+  }
+
+  private JPanel buildSouthPanel() {
+    JPanel southPanel = new JPanel(new BorderLayout());
+    JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+
+    saveButton.setVisible(false);
+    actions.add(saveButton);
+    southPanel.add(statusLabel, BorderLayout.CENTER);
+    southPanel.add(actions, BorderLayout.EAST);
+    return southPanel;
   }
 
   private JScrollPane buildTable() {
@@ -105,6 +115,11 @@ public final class SearchView extends JPanel {
     table.setFillsViewportHeight(true);
     table.setRowHeight(24);
     table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+    table.getSelectionModel().addListSelectionListener(event -> {
+      if (!event.getValueIsAdjusting()) {
+        saveButton.setVisible(table.getSelectedRow() != -1);
+      }
+    });
     table.setDefaultEditor(Object.class, null);
     table.getTableHeader().setReorderingAllowed(false);
     return new JScrollPane(table);
@@ -115,6 +130,7 @@ public final class SearchView extends JPanel {
       return;
     }
     final String query = queryField.getText();
+    saveButton.setVisible(false);
     searching = true;
     searchButton.setEnabled(false);
     queryField.setEnabled(false);
@@ -147,6 +163,7 @@ public final class SearchView extends JPanel {
   private void render(SearchState state) {
     statusLabel.setText(state.getMessage());
     tableModel.setRowCount(0);
+    saveButton.setVisible(false);
     for (SearchRow row : state.getRows()) {
       tableModel.addRow(new Object[] {
           row.getRsn(),

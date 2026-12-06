@@ -9,6 +9,8 @@ import interface_adapter.remove_favourite.RemoveFavouriteState;
 import interface_adapter.remove_favourite.RemoveFavouriteViewModel;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
@@ -20,6 +22,7 @@ import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
 
 /**
  * Displays saved buildings and allows users to load or remove favourites.
@@ -43,7 +46,7 @@ public class FavouritesPanel extends JPanel {
 
   private final JTable table = new JTable(tableModel);
   private final JLabel statusLabel = new JLabel("Load your saved favourites.");
-  private final JButton loadButton = new JButton("Load Favourites");
+  private final JButton loadButton = new JButton("Refresh");
   private final JButton removeButton = new JButton("Remove Favourite");
 
   /**
@@ -68,7 +71,11 @@ public class FavouritesPanel extends JPanel {
     setLayout(new BorderLayout());
 
     table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-    table.setAutoCreateRowSorter(true);
+
+    TableRowSorter<DefaultTableModel> sorter =
+        new TableRowSorter<>(tableModel);
+    sorter.setComparator(3, DisplayFormat.scoreComparator());
+    table.setRowSorter(sorter);
 
     JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
     buttonPanel.add(loadButton);
@@ -80,6 +87,12 @@ public class FavouritesPanel extends JPanel {
 
     loadButton.addActionListener(event -> loadFavourites(null));
     removeButton.addActionListener(event -> removeSelectedFavourite());
+    addComponentListener(new ComponentAdapter() {
+      @Override
+      public void componentShown(ComponentEvent event) {
+        loadFavourites(null);
+      }
+    });
   }
 
   private void loadFavourites(String successMessage) {

@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import use_case.save_favourite.FavouriteRepository;
+import use_case.search.BuildingDataAccessException;
 
 /**
  * The interactor for the Load Favourites use case.
@@ -54,7 +55,11 @@ public class LoadFavouritesInteractor
 
     if (buildingLookup != null) {
       for (String rsn : favourites) {
-        buildingLookup.findByRsn(rsn).ifPresent(buildings::add);
+        try {
+          buildingLookup.findByRsn(rsn).ifPresent(buildings::add);
+        } catch (BuildingDataAccessException exception) {
+          // Keep the saved ID; its details are shown as unavailable.
+        }
       }
     }
 

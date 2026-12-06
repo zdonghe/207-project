@@ -41,6 +41,14 @@ class BuildingMatcherTest {
   }
 
   @Test
+  void nullAndBlankQueriesDoNotMatch() {
+    assertFalse(BuildingMatcher.matches(null, "BALLIOL"));
+    assertFalse(BuildingMatcher.matches(building(), null));
+    assertFalse(BuildingMatcher.matches(building(), "   "));
+    assertEquals("", BuildingMatcher.normalize(null));
+  }
+
+  @Test
   void ckanQueryStripsWardPrefix() {
     assertEquals("12", BuildingMatcher.ckanQuery("Ward 12"));
     assertEquals("BALLIOL", BuildingMatcher.ckanQuery("BALLIOL"));
