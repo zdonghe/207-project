@@ -1,26 +1,30 @@
 package use_case.view_history;
 
-import entity.Building;
-import entity.Evaluation;
-import entity.EvaluationItem;
-import entity.Severity;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import use_case.search.BuildingDataAccessException;
-import use_case.search.BuildingDataSource;
-import use_case.search.BuildingSearchResult;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import entity.Building;
+import entity.Evaluation;
+import entity.EvaluationItem;
+import entity.Severity;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import use_case.search.BuildingDataAccessException;
+import use_case.search.BuildingDataSource;
+import use_case.search.BuildingSearchResult;
+
 class HistoryInteractorTest {
   private FakeDataSource dataSource;
+  private FakeLookup lookup;
   private RecordingPresenter presenter;
   private HistoryInteractor interactor;
 
@@ -28,7 +32,8 @@ class HistoryInteractorTest {
   void setUp() {
     dataSource = new FakeDataSource();
     presenter = new RecordingPresenter();
-    interactor = new HistoryInteractor(dataSource, presenter);
+    lookup = new FakeLookup();
+    interactor = new HistoryInteractor(dataSource, lookup, presenter);
   }
 
   // ---- failures ----
@@ -119,9 +124,10 @@ class HistoryInteractorTest {
   @Test
   void profileIsCarriedThrough() {
     Building building = new Building(
-        "100", " 1 Balliol St ", "12", "Toronto Centre", 1965, 20, 150, "PRIVATE", "Acme Ltd",
+        "100", " 1 Balliol St ", "12", "Toronto Centre", 1965, 20, 150, "PRIVATE", "",
         43.7, -79.4);
     dataSource.add(building);
+    lookup.companies.put("100", "Acme Ltd");
 
     interactor.execute(new HistoryInputData("100"));
 
@@ -312,6 +318,52 @@ class HistoryInteractorTest {
     assertFalse(presenter.success.getLatest().isEmpty());
   }
 
+  @Test
+  void managementCompanyComesFromTheRegistrationRecords() {
+    dataSource.add(building("100"));
+    lookup.companies.put("100", "Balliol Management Inc.");
+
+    interactor.execute(new HistoryInputData("100"));
+
+    assertEquals("Balliol Management Inc.", presenter.success.getProfile().getManagementCompany());
+    assertEquals(List.of("100"), lookup.requested);
+  }
+
+  @Test
+  void aCompanyAlreadyOnTheBuildingIsUsedWithoutALookup() {
+    dataSource.add(new Building(
+        "100", "1 Test St", "10", "Test Ward", 1970, 10, 80, "PRIVATE", "Own Co", null, null));
+    lookup.companies.put("100", "Registration Co");
+
+    interactor.execute(new HistoryInputData("100"));
+
+    assertEquals("Own Co", presenter.success.getProfile().getManagementCompany());
+    assertTrue(lookup.requested.isEmpty());
+  }
+
+  @Test
+  void noRegisteredCompanyIsEmptyButNotUnavailable() {
+    dataSource.add(building("100"));
+
+    interactor.execute(new HistoryInputData("100"));
+
+    assertEquals("", presenter.success.getProfile().getManagementCompany());
+  }
+
+  @Test
+  void unavailableRegistrationDataStillShowsTheHistory() {
+    Building building = building("100");
+    building.addEvaluation(evaluation("100", 2024, LocalDate.of(2024, 5, 1), 70));
+    dataSource.add(building);
+    lookup.unavailable = true;
+
+    interactor.execute(new HistoryInputData("100"));
+
+    assertTrue(presenter.errors.isEmpty());
+    assertEquals("", presenter.success.getProfile().getManagementCompany());
+    assertEquals(1, presenter.success.getHistory().size());
+  }
+
   // ---- helpers ----
 
   private static List<Integer> years(HistoryOutputData output) {
@@ -323,7 +375,8 @@ class HistoryInteractorTest {
   }
 
   private static Building building(String rsn) {
-    return new Building(rsn, "1 Test St", "10", "Test Ward", 1970, 10, 80, "PRIVATE", "Mgmt",
+    // Like buildings mapped from the evaluation dataset, this one has no management company.
+    return new Building(rsn, "1 Test St", "10", "Test Ward", 1970, 10, 80, "PRIVATE", "",
         null, null);
   }
 
@@ -336,9 +389,22 @@ class HistoryInteractorTest {
     return new Evaluation(rsn, year, completedOn, score, null, null, List.of(items));
   }
 
-  /**
-   * Like the real source, returns every loosely matching building, not only the exact ID.
-   */
+  private static final class FakeLookup implements ManagementCompanyLookup {
+    private final Map<String, String> companies = new HashMap<>();
+    private final List<String> requested = new ArrayList<>();
+    private boolean unavailable;
+
+    @Override
+    public Optional<String> findManagementCompany(String rsn) {
+      requested.add(rsn);
+      if (unavailable) {
+        throw new BuildingDataAccessException("registration offline");
+      }
+      return Optional.ofNullable(companies.get(rsn));
+    }
+  }
+
+  /** Like the real source, returns every loosely matching building, not only the exact ID. */
   private static final class FakeDataSource implements BuildingDataSource {
     private final List<Building> buildings = new ArrayList<>();
     private boolean unavailable;

@@ -1,42 +1,56 @@
 package interface_adapter.view_history;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import data_access.CkanBuildingMapper;
 import entity.Building;
 import entity.Evaluation;
 import entity.EvaluationItem;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import use_case.search.BuildingDataSource;
-import use_case.search.BuildingSearchResult;
 import use_case.view_history.HistoryInputData;
 import use_case.view_history.HistoryInteractor;
+import use_case.search.BuildingDataAccessException;
+import use_case.search.BuildingDataSource;
+import use_case.search.BuildingSearchResult;
+import use_case.view_history.ManagementCompanyLookup;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-/**
- * Runs the real interactor and presenter together and checks the text the view would show.
- */
+/** Runs the real interactor and presenter together and checks the text the view would show. */
 class HistoryPresenterTest {
+  /** One record shaped like the evaluation dataset (it has no management company field). */
+  private static final String EVALUATION_RECORD = "[{\"_id\":971,\"RSN\":\"4153770\","
+      + "\"YEAR REGISTERED\":\"2017\",\"YEAR BUILT\":1957,\"YEAR EVALUATED\":2024,"
+      + "\"PROPERTY TYPE\":\"PRIVATE\",\"WARD\":\"12\",\"WARDNAME\":\"Toronto-St. Paul's\","
+      + "\"SITE ADDRESS\":\"44 BALLIOL ST\",\"CONFIRMED STOREYS\":\"4\","
+      + "\"CONFIRMED UNITS\":\"30\",\"EVALUATION COMPLETED ON\":\"2024-07-10\","
+      + "\"CURRENT BUILDING EVAL SCORE\":\"66\",\"PROACTIVE BUILDING SCORE\":\"66\","
+      + "\"CURRENT REACTIVE SCORE\":\"0\",\"EXTERIOR GROUNDS\":\"2\",\"FENCING\":\"2\","
+      + "\"LAUNDRY ROOM\":\"1\",\"BALCONY GUARDS\":\"N/A\"}]";
+
   private HistoryViewModel viewModel;
   private HistoryInteractor interactor;
   private Building building;
   private final List<String> events = new ArrayList<>();
   private boolean fromCache;
+  private String registeredCompany = "Acme Ltd";
+  private boolean registrationDown;
 
   @BeforeEach
   void setUp() {
     building = new Building(
-        "100", "1 Balliol St", "12", "Toronto Centre", 1965, 20, 150, "PRIVATE", "Acme Ltd",
+        "100", "1 Balliol St", "12", "Toronto Centre", 1965, 20, 150, "PRIVATE", "",
         null, null);
     BuildingDataSource dataSource = query -> new BuildingSearchResult(
         "100".equals(query) ? List.of(building) : List.of(), fromCache);
     viewModel = new HistoryViewModel();
     viewModel.addPropertyChangeListener(event -> events.add(event.getPropertyName()));
-    interactor = new HistoryInteractor(dataSource, new HistoryPresenter(viewModel));
+    interactor = new HistoryInteractor(dataSource, lookup(), new HistoryPresenter(viewModel));
   }
 
   @Test
@@ -147,7 +161,8 @@ class HistoryPresenterTest {
   void showsNotRecordedForMissingProfileDetails() {
     building = new Building("200", "", "", "", null, null, null, "", "", null, null);
     BuildingDataSource dataSource = query -> new BuildingSearchResult(List.of(building), false);
-    new HistoryInteractor(dataSource, new HistoryPresenter(viewModel))
+    registeredCompany = "";
+    new HistoryInteractor(dataSource, lookup(), new HistoryPresenter(viewModel))
         .execute(new HistoryInputData("200"));
 
     HistoryState state = viewModel.getState();
@@ -220,6 +235,53 @@ class HistoryPresenterTest {
     HistoryState state = viewModel.getState();
     assertEquals(HistoryViewModel.HISTORY_COLUMNS.size(), state.getHistoryRows().get(0).size());
     assertEquals(HistoryViewModel.CATEGORY_COLUMNS.size(), state.getCategoryRows().get(0).size());
+  }
+
+  @Test
+  void showsTheManagementCompanyOfABuildingMappedFromTheEvaluationDataset() {
+    // Records from the evaluation dataset carry no management company, so the building starts
+    // without one and the name has to come from the registration lookup.
+    Building mapped = new CkanBuildingMapper().map(EVALUATION_RECORD).get(0);
+    assertEquals("", mapped.getManagementCompany());
+    registeredCompany = "Balliol Management Inc.";
+    interactor = new HistoryInteractor(
+        query -> new BuildingSearchResult(List.of(mapped), false),
+        lookup(),
+        new HistoryPresenter(viewModel));
+
+    show("4153770");
+
+    assertTrue(viewModel.getState().getProfileLines()
+        .contains("Management company: Balliol Management Inc."));
+    assertEquals(1, viewModel.getState().getHistoryRows().size());
+  }
+
+  @Test
+  void saysNotRecordedWhenTheRegistrationHasNoCompany() {
+    registeredCompany = "";
+
+    show("100");
+
+    assertTrue(viewModel.getState().getProfileLines().contains("Management company: Not recorded"));
+  }
+
+  @Test
+  void saysNotRecordedWhenTheRegistrationCannotBeLoaded() {
+    registrationDown = true;
+
+    show("100");
+
+    assertTrue(viewModel.getState().getProfileLines().contains("Management company: Not recorded"));
+    assertEquals("", viewModel.getState().getErrorMessage());
+  }
+
+  private ManagementCompanyLookup lookup() {
+    return rsn -> {
+      if (registrationDown) {
+        throw new BuildingDataAccessException("registration offline");
+      }
+      return registeredCompany.isEmpty() ? Optional.empty() : Optional.of(registeredCompany);
+    };
   }
 
   private void show(String rsn) {

@@ -19,34 +19,31 @@ import use_case.search.BuildingSearchResult;
  *
  * <p>Looks the building up through the search data source by its ID, orders its evaluations from
  * oldest to newest, picks out the latest one and what changed since the previous one, and hands
- * the result to the presenter.
+ * the result to the presenter. The management company comes from the registration records.
  */
 public final class HistoryInteractor implements HistoryInputBoundary {
-  /**
-   * Shown when the request has no building ID.
-   */
+  /** Shown when the request has no building ID. */
   public static final String NO_SELECTION_MESSAGE =
       "Enter a building ID to view its evaluation history.";
 
-  /**
-   * Shown when the building data could not be read.
-   */
+  /** Shown when the building data could not be read. */
   public static final String DATA_UNAVAILABLE_MESSAGE =
       "Could not load building data. Check the local cache or try again.";
 
-  /**
-   * Category label used for items that have no category.
-   */
+  /** Category label used for items that have no category. */
   public static final String OTHER_CATEGORY = "Other";
 
   private final BuildingDataSource dataSource;
+  private final ManagementCompanyLookup managementLookup;
   private final HistoryOutputBoundary presenter;
 
-  /**
-   * Creates the interactor.
-   */
-  public HistoryInteractor(BuildingDataSource dataSource, HistoryOutputBoundary presenter) {
+  /** Creates the interactor. */
+  public HistoryInteractor(
+      BuildingDataSource dataSource,
+      ManagementCompanyLookup managementLookup,
+      HistoryOutputBoundary presenter) {
     this.dataSource = dataSource;
+    this.managementLookup = managementLookup;
     this.presenter = presenter;
   }
 
@@ -80,13 +77,21 @@ public final class HistoryInteractor implements HistoryInputBoundary {
     presenter.present(buildOutput(building.get(), searchResult.isFromCache()));
   }
 
-  private static HistoryOutputData buildOutput(Building building, boolean fromCache) {
+  private HistoryOutputData buildOutput(Building building, boolean fromCache) {
     List<Evaluation> history = building.getEvaluationHistory();
     List<HistoryOutputData.EvaluationRow> historyRows = new ArrayList<>();
     for (Evaluation evaluation : history) {
       historyRows.add(toRow(evaluation));
     }
-    HistoryOutputData.Profile profile = toProfile(building);
+    String managementCompany = building.getManagementCompany();
+    if (managementCompany.isBlank()) {
+      try {
+        managementCompany = managementLookup.findManagementCompany(building.getRsn()).orElse("");
+      } catch (BuildingDataAccessException e) {
+        // The history is still useful without it; the company is shown as not recorded.
+      }
+    }
+    HistoryOutputData.Profile profile = toProfile(building, managementCompany);
     if (history.isEmpty()) {
       return new HistoryOutputData(
           profile, historyRows, null, null, null, List.of(), List.of(), List.of(), fromCache);
@@ -152,7 +157,8 @@ public final class HistoryInteractor implements HistoryInputBoundary {
     return rows;
   }
 
-  private static HistoryOutputData.Profile toProfile(Building building) {
+  private static HistoryOutputData.Profile toProfile(
+      Building building, String managementCompany) {
     return new HistoryOutputData.Profile(
         building.getRsn(),
         building.getDisplayName(),
@@ -163,7 +169,7 @@ public final class HistoryInteractor implements HistoryInputBoundary {
         building.getStoreys(),
         building.getUnits(),
         building.getPropertyType(),
-        building.getManagementCompany());
+        managementCompany);
   }
 
   private static HistoryOutputData.EvaluationRow toRow(Evaluation evaluation) {
