@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
+import java.util.function.BiConsumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -41,6 +42,10 @@ public final class HistoryView extends JPanel {
   private final HistoryController controller;
   private final JTextField idField = new JTextField(16);
   private final JButton showButton = new JButton("View history");
+  private final JTextField compareIdField = new JTextField(12);
+  private final JButton compareButton = new JButton("Compare");
+  private final JLabel compareStatusLabel = new JLabel(" ");
+  private final BiConsumer<String, String> onCompare;
   private final JLabel titleLabel = new JLabel(" ");
   private final JLabel statusLabel = new JLabel(PLACEHOLDER);
   private final JLabel noticeLabel = new JLabel(" ");
@@ -53,12 +58,27 @@ public final class HistoryView extends JPanel {
   private final DefaultListModel<String> changeModel = new DefaultListModel<>();
   private final JPanel content = new JPanel();
   private boolean loading;
+  private String requestedRsn = "";
+  private String displayedRsn = "";
 
   /**
    * Creates the history screen.
    */
   public HistoryView(HistoryController controller, HistoryViewModel viewModel) {
+    this(controller, viewModel, (firstRsn, secondRsn) -> { });
+  }
+
+  /**
+   * Creates the history screen with an action for comparing the displayed building to another.
+   *
+   * <p>The callback keeps this view independent of the Compare use case and its controller.
+   */
+  public HistoryView(
+      HistoryController controller,
+      HistoryViewModel viewModel,
+      BiConsumer<String, String> onCompare) {
     this.controller = controller;
+    this.onCompare = onCompare;
 
     setLayout(new BorderLayout(10, 10));
     setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
@@ -66,6 +86,8 @@ public final class HistoryView extends JPanel {
     add(buildContent(), BorderLayout.CENTER);
     content.setVisible(false);
     showButton.addActionListener(event -> showBuilding(idField.getText()));
+    compareButton.setEnabled(false);
+    compareButton.addActionListener(event -> requestComparison());
     idField.addActionListener(event -> showBuilding(idField.getText()));
 
     viewModel.addPropertyChangeListener(event -> {
@@ -125,6 +147,8 @@ public final class HistoryView extends JPanel {
     }
     loading = true;
     idField.setText(rsn.trim());
+    requestedRsn = rsn.trim();
+    compareButton.setEnabled(false);
     showButton.setEnabled(false);
     idField.setEnabled(false);
     statusLabel.setText("Loading building " + rsn.trim() + "...");
@@ -151,6 +175,23 @@ public final class HistoryView extends JPanel {
     }.execute();
   }
 
+  private void requestComparison() {
+    String firstRsn = displayedRsn;
+    String secondRsn = compareIdField.getText().trim();
+    if (firstRsn.isBlank() || secondRsn.isBlank()) {
+      compareStatusLabel.setText("Enter a second building ID to compare.");
+      return;
+    }
+    if (firstRsn.equalsIgnoreCase(secondRsn)) {
+      compareStatusLabel.setText("Choose two different buildings to compare.");
+      return;
+    }
+    compareButton.setEnabled(false);
+    compareStatusLabel.setText("Opening comparison...");
+    onCompare.accept(firstRsn, secondRsn);
+    compareButton.setEnabled(true);
+  }
+
   private JPanel buildHeader() {
     JPanel header = new JPanel();
     header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
@@ -160,6 +201,14 @@ public final class HistoryView extends JPanel {
     bar.add(showButton);
     bar.setAlignmentX(Component.LEFT_ALIGNMENT);
     header.add(bar);
+    JPanel compareBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+    compareBar.add(new JLabel("Compare with building ID:"));
+    compareBar.add(compareIdField);
+    compareBar.add(compareButton);
+    compareBar.setAlignmentX(Component.LEFT_ALIGNMENT);
+    header.add(compareBar);
+    compareStatusLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+    header.add(compareStatusLabel);
     titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 18f));
     noticeLabel.setForeground(new Color(150, 90, 0));
     for (JLabel label : List.of(titleLabel, statusLabel, noticeLabel)) {
@@ -207,12 +256,17 @@ public final class HistoryView extends JPanel {
   private void render(HistoryState state) {
     if (!state.getErrorMessage().isEmpty()) {
       content.setVisible(false);
+      compareButton.setEnabled(false);
+      displayedRsn = "";
       titleLabel.setText(" ");
       noticeLabel.setText(" ");
       statusLabel.setText(state.getErrorMessage());
       return;
     }
     titleLabel.setText(state.getTitle());
+    displayedRsn = requestedRsn;
+    compareButton.setEnabled(true);
+    compareStatusLabel.setText(" ");
     statusLabel.setText(" ");
     noticeLabel.setText(state.getNotice().isEmpty() ? " " : state.getNotice());
     profileArea.setText(String.join("\n", state.getProfileLines()));
