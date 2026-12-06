@@ -6,7 +6,7 @@ We are building RentSafeTO Explorer for renters in Toronto who want to check a b
 
 RentSafeTO Explorer lets a tenant search by address, ward, or building ID; view evaluation scores, deficiencies, and history; compare two buildings; and save a favourites list and load it later. The project domain is civic technology, housing, and open-data analysis.
 
-The project is a Java 11 Swing desktop application built with Clean Architecture. It will read the City of Toronto Open Data CKAN API and keep a local cache, so it can still show data when the network is unavailable. It is an independent student project, not affiliated with the City of Toronto.
+The project is a Java 11 Swing desktop application built with Clean Architecture. It reads the City of Toronto Open Data CKAN API and falls back to a bundled offline snapshot when the network is unavailable. It is an independent student project, not affiliated with the City of Toronto.
 
 ## Quick start
 
@@ -15,9 +15,18 @@ You need Java 11 and Maven.
 ```bash
 mvn clean test
 mvn package
+java -jar target/rentsafe-to-explorer.jar
 ```
 
-Checkstyle runs during `validate`, and the JUnit 5 tests run under Surefire. There is no `Main` class on `main` yet, so `java -jar` does not work. The runnable jar comes with the search use case.
+Or open `app/Main.java` in IntelliJ and run it.
+
+For terminal development without packaging:
+
+```bash
+mvn compile exec:java
+```
+
+![Search screen with BALLIOL results](docs/images/search-screen.png)
 
 ## Team
 
@@ -44,7 +53,6 @@ Checkstyle runs during `validate`, and the JUnit 5 tests run under Surefire. The
 | Compare two buildings               | Nicholas Cheng |
 | Save and load favourites            | Sophie Pigott  |
 
-Search is in progress. Detail, compare, and save/load are not yet merged.
 
 ## Use cases
 
@@ -58,12 +66,14 @@ Search is in progress. Detail, compare, and save/load are not yet merged.
 | Trigger          | The tenant enters a search term and asks to search.                                                                |
 | Success outcome  | A ranked list of matching buildings is displayed with address, ward, latest evaluation score, and evaluation year. |
 
+**Status:** Implemented.
+
 **Main success scenario**
 
 1. The tenant enters an address, ward, or building ID.
 2. The system checks that the request is valid.
 3. The system finds matching buildings from the live service or the local cache.
-4. The system combines registration and evaluation information.
+4. The system extracts the building profile and evaluation history.
 5. The system keeps the most recent evaluation for each building.
 6. The system ranks the results and displays them.
 
@@ -132,12 +142,13 @@ Search is in progress. Detail, compare, and save/load are not yet merged.
 
 ### Use Case 4: Save and Load Favourites
 
-| Field           | Value                                                                                         |
-| --------------- | --------------------------------------------------------------------------------------------- |
-| Primary actor   | Prospective tenant                                                                            |
-| Preconditions   | The application is running.                                                                   |
-| Trigger         | The tenant asks to save a building or load the saved favourites.                               |
-| Success outcome | The building is saved, and saved favourites are displayed when the tenant loads them.          |
+| Field           | Value                                                                                             |
+| --------------- | ---------------------------------------------------------------------------------------------     |
+| Primary actor   | Prospective tenant                                                                                |
+| Preconditions   | The application is running.                                                                       |
+| Trigger | The tenant asks to save, load, or remove a favourite.                                                     |
+| Success outcome | The tenant can save, load, and remove favourites, with changes persisted to the favourites file.  |
+
 
 **Main success scenario: save a favourite**
 
@@ -154,6 +165,15 @@ Search is in progress. Detail, compare, and save/load are not yet merged.
 3. The system resolves the saved building IDs to buildings.
 4. The system displays the saved favourites.
 
+**Additional operation: remove a favourite**
+
+1. The tenant opens their saved favourites list.
+2. The tenant selects a building to remove.
+3. The tenant clicks "Remove Favourite".
+4. The system checks that the building is saved.
+5. The system removes the building ID from the favourites file.
+6. The system refreshes the favourites list and confirms the removal.
+
 <details>
 <summary>Extensions</summary>
 
@@ -162,6 +182,9 @@ Search is in progress. Detail, compare, and save/load are not yet merged.
 - **4a. The favourites file cannot be written.** The system explains the problem and keeps the selection so the tenant can try again.
 - **Load 2a. The favourites file is missing.** The system starts with an empty favourites list.
 - **Load 2b. The favourites file is corrupt.** The system starts with an empty favourites list and explains what happened.
+- **Remove 2a. No building is selected.** The system asks the tenant to select a favourite.
+- **Remove 4a. The building is not saved.** The system explains that the building is not in favourites.
+- **Remove 5a. The favourites file cannot be updated.** The system displays an error message and does not confirm the removal.
 
 </details>
 
@@ -198,14 +221,14 @@ A UML class diagram is in [`docs/design.md`](docs/design.md).
 - Apartment Building Evaluation, 2023-current: `244f7a02-da5c-425b-b55f-fbdd133dd732`
 - Apartment Building Registration: `3ad76a8c-0518-4df2-b94e-8c747d62f8c1`
 
-**How we will use it:** The data access layer will call `datastore_search` on the evaluation resource to search by address, ward, or building ID, and cache responses locally. We verified the evaluation and registration queries manually.
+**How we use it:** The data access layer calls `datastore_search` on the evaluation resource to search by address, ward, or building ID, and falls back to a bundled BALLIOL snapshot when the live service is unavailable. We verified the evaluation and registration queries manually.
 
-**Successful call:** Yes. The evaluation query was verified on 2026-11-20 and reports a total of 20 records for 10 buildings. The registration query was also verified manually and returns matching BALLIOL records.
+**Successful call:** Yes, on 2026-11-20. The evaluation query returns 20 records for 10 buildings. The registration query was checked manually; the app does not call it yet.
 
 Example request:
 
 ```
-GET https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/datastore_search?resource_id=244f7a02-da5c-425b-b55f-fbdd133dd732&q=BALLIOL&limit=2
+GET https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/datastore_search?resource_id=244f7a02-da5c-425b-b55f-fbdd133dd732&q=BALLIOL&limit=10000
 ```
 
 Field mapping, observed responses, and registration details are in [`docs/api.md`](docs/api.md).

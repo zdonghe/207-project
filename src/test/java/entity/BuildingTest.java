@@ -108,9 +108,35 @@ class BuildingTest {
 
     assertTrue(building.getDisplayName().contains("44 BALLIOL ST"));
     assertTrue(building.getDisplayName().contains("Ward 12"));
+    assertEquals("Test Management", building.getManagementCompany());
     assertTrue(building.isRegistered());
     assertFalse(new Building(
         "", "", "", "", null, null, null, "", "", null, null).isRegistered());
+  }
+
+  @Test
+  void nullEvaluationIsIgnored() {
+    Building building = building();
+
+    building.addEvaluation(null);
+
+    assertTrue(building.getEvaluationHistory().isEmpty());
+  }
+
+  @Test
+  void blankAddressAndWardReturnEmptyDisplayName() {
+    Building building = new Building(
+        "1", "", "", "", null, null, null, "", "", null, null);
+
+    assertEquals("", building.getDisplayName());
+  }
+
+  @Test
+  void addressWithoutWardReturnsAddress() {
+    Building building = new Building(
+        "1", "44 BALLIOL ST", "", "", null, null, null, "", "", null, null);
+
+    assertEquals("44 BALLIOL ST", building.getDisplayName());
   }
 
   private static Building building() {
