@@ -37,10 +37,12 @@ public final class AppBuilder {
             favourites.getSaveController(),
             favourites.getSaveViewModel());
 
-
     FavouritesPanel favouritesPanel = new FavouritesPanel(
-            favourites.getLoadController(),
-            favourites.getLoadViewModel());
+        favourites.getLoadController(),
+        favourites.getLoadViewModel(),
+        favourites.getRemoveController(),
+        favourites.getRemoveViewModel());
+
 
     MainFrame frame = new MainFrame();
     frame.addCard("search", "Search", searchView);
