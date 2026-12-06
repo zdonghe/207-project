@@ -26,7 +26,17 @@ For terminal development without packaging:
 mvn compile exec:java
 ```
 
+![Home screen](docs/images/home-screen.png)
+
 ![Search screen with BALLIOL results](docs/images/search-screen.png)
+
+![Favourites screen](docs/images/favourites-screen.png)
+
+![Building history screen](docs/images/history-screen.png)
+
+## User interface
+
+The desktop UI uses Java Swing with FlatLaf 3.8 and a custom navy, blue, and grey theme with the legacy teal/amber logo. Motion is limited to short screen fades, navigation transitions, and loading indicators. To capture deterministic screenshots, run with `-Drentsafe.animations=false`.
 
 ## Team
 
@@ -42,17 +52,16 @@ mvn compile exec:java
 | 1   | As a prospective tenant, I want to search for a rental building by address, ward, or building ID so that I can check its evaluation history before booking a viewing.  | Dong He        |
 | 2   | As a prospective tenant, I want to view a building's evaluation scores, deficiencies, and score history so that I can understand its condition and enforcement record. | Belina Zhu     |
 | 3   | As a prospective tenant, I want to compare two buildings side by side, including their scores and ward benchmark, so that I can choose between them.                   | Nicholas Cheng |
-| 4   | As a prospective tenant, I want to save buildings to a favourites list and load that list later so that I can revisit my options.                                  | Sophie Pigott  |
+| 4   | As a prospective tenant, I want to save buildings to a favourites list and load that list later so that I can revisit my options.                                      | Sophie Pigott  |
 
 ## MVP
 
-| Use case                            | Owner          |
-| ----------------------------------- | -------------- |
-| Search for a rental building        | Dong He        |
-| View building evaluation history    | Belina Zhu     |
-| Compare two buildings               | Nicholas Cheng |
-| Save and load favourites            | Sophie Pigott  |
-
+| Use case                         | Owner          |
+| -------------------------------- | -------------- |
+| Search for a rental building     | Dong He        |
+| View building evaluation history | Belina Zhu     |
+| Compare two buildings            | Nicholas Cheng |
+| Save and load favourites         | Sophie Pigott  |
 
 ## Use cases
 
@@ -96,6 +105,8 @@ mvn compile exec:java
 | Trigger         | The tenant opens the building's detail view.                                                                                           |
 | Success outcome | The building profile, latest scores, history, category results, deficiencies, and changes since the previous evaluation are displayed. |
 
+**Status:** Implemented.
+
 **Main success scenario**
 
 1. The tenant selects a building.
@@ -123,6 +134,8 @@ mvn compile exec:java
 | Trigger         | The tenant asks to compare the selected buildings.                                                                                    |
 | Success outcome | A side-by-side comparison of the two buildings is displayed, including scores, differences, a comparison chart, and a ward benchmark. |
 
+**Status:** In progress.
+
 **Main success scenario**
 
 1. The tenant selects two buildings.
@@ -143,12 +156,13 @@ mvn compile exec:java
 ### Use Case 4: Save and Load Favourites
 
 | Field           | Value                                                                                             |
-| --------------- | ---------------------------------------------------------------------------------------------     |
+| --------------- | ------------------------------------------------------------------------------------------------- |
 | Primary actor   | Prospective tenant                                                                                |
 | Preconditions   | The application is running.                                                                       |
-| Trigger | The tenant asks to save, load, or remove a favourite.                                                     |
+| Trigger         | The tenant asks to save, load, or remove a favourite.                                             |
 | Success outcome | The tenant can save, load, and remove favourites, with changes persisted to the favourites file.  |
 
+**Status:** Implemented.
 
 **Main success scenario: save a favourite**
 
@@ -236,3 +250,5 @@ Field mapping, observed responses, and registration details are in [`docs/api.md
 ## Data and licence
 
 This project uses City of Toronto open data under the Open Government Licence - Toronto. RentSafeTO Explorer is an independent student project, not affiliated with or endorsed by the City of Toronto. It is for information only and is not legal, rental, or safety advice.
+
+The user interface uses FlatLaf, licensed under the Apache License 2.0.

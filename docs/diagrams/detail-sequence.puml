@@ -1,20 +1,20 @@
 @startuml
 actor "Prospective tenant" as User
-participant "DetailView" as View
-participant "DetailController" as Controller
-participant "DetailInteractor" as Interactor
-participant "BuildingRepository" as Repo
-participant "DetailPresenter" as Presenter
-participant "DetailViewModel" as VM
+participant "HistoryView" as View
+participant "HistoryController" as Controller
+participant "HistoryInteractor" as Interactor
+participant "BuildingDataSource" as Source
+participant "HistoryPresenter" as Presenter
+participant "HistoryViewModel" as VM
 
 User -> View : select a building
-View -> Controller : loadBuilding(rsn)
-Controller -> Interactor : execute(inputData)
-Interactor -> Repo : findByRsn(rsn)
-Repo --> Interactor : building and evaluations
-Interactor -> Interactor : order history, compute changes, collect deficiencies
+View -> Controller : execute(rsn)
+Controller -> Interactor : execute(HistoryInputData)
+Interactor -> Source : search(rsn)
+Source --> Interactor : matching buildings
+Interactor -> Interactor : select the building, order history, compute changes, collect deficiencies
 Interactor -> Presenter : present(outputData)
-Presenter -> VM : update(profile, history, deficiencies)
+Presenter -> VM : setState(history state)
 VM --> View : property change
 View --> User : display profile and evaluation history
 @enduml
