@@ -2,6 +2,7 @@ package app;
 
 import data_access.CachedBuildingRepository;
 import data_access.CkanApiClient;
+import data_access.CkanRegistrationClient;
 import data_access.FallbackBuildingDataSource;
 import interface_adapter.search.SearchController;
 import interface_adapter.search.SearchPresenter;
@@ -26,13 +27,9 @@ import view.HistoryView;
 import view.MainFrame;
 import view.SearchView;
 
-/**
- * Composition root that wires data sources, use cases, presenters, and views.
- */
+/** Composition root that wires data sources, use cases, presenters, and views. */
 public final class AppBuilder {
-  /**
-   * Builds the search screen and shows the main window.
-   */
+  /** Builds the search screen and shows the main window. */
   public MainFrame build() {
     applySystemLookAndFeel();
     BuildingDataSource dataSource = new FallbackBuildingDataSource(
@@ -60,7 +57,8 @@ public final class AppBuilder {
 
     HistoryViewModel historyViewModel = new HistoryViewModel();
     HistoryPresenter historyPresenter = new HistoryPresenter(historyViewModel);
-    HistoryInteractor historyInteractor = new HistoryInteractor(dataSource, historyPresenter);
+    HistoryInteractor historyInteractor = new HistoryInteractor(
+        dataSource, new CkanRegistrationClient(), historyPresenter);
     HistoryView historyView =
         new HistoryView(new HistoryController(historyInteractor), historyViewModel);
 
@@ -94,7 +92,7 @@ public final class AppBuilder {
     table.addMouseListener(new MouseAdapter() {
       @Override
       public void mouseClicked(MouseEvent event) {
-        int viewRow = table.getSelectedRow();
+        int viewRow = table.rowAtPoint(event.getPoint());
         if (event.getClickCount() == 2 && viewRow >= 0) {
           int modelRow = table.convertRowIndexToModel(viewRow);
           onOpen.accept(String.valueOf(table.getModel().getValueAt(modelRow, 0)));
