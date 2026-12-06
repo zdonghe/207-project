@@ -68,6 +68,20 @@ test suite passes, and Checkstyle reports no new errors. Pull requests are kept
 small, do one thing, link their issue, and describe the behaviour change; UI changes
 include a screenshot.
 
+**Exception: trivial changes.** A change may be pushed directly to `main`
+without a pull request only when all of the following are true:
+
+- It is documentation-only (typo, formatting, comment, or link fix), or a
+  one-line build/configuration correction that does not change application
+  behaviour.
+- It does not change README requirements, use cases, user stories, or MVP scope.
+- It does not touch another member's use case.
+- `mvn clean test` passes locally and Checkstyle reports no new errors.
+- The author announces the change in the team chat before pushing. If any member
+  objects, the change goes through the normal branch and pull request process.
+
+Everything else follows the normal branch, pull request, and two-reviewer rules.
+
 Merged work passes the project's test suite and Checkstyle, includes interactor
 tests for new use cases, and has no dependency-rule violations flagged in
 review.
