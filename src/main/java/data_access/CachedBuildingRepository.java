@@ -11,21 +11,29 @@ import use_case.search.BuildingDataSource;
 import use_case.search.BuildingMatcher;
 import use_case.search.BuildingSearchResult;
 
-/** Searches a bundled CKAN snapshot when live data is unavailable. */
+/**
+ * Searches a bundled CKAN snapshot when live data is unavailable.
+ */
 public final class CachedBuildingRepository implements BuildingDataSource {
-  /** Classpath location of the bundled CKAN snapshot. */
+  /**
+   * Classpath location of the bundled CKAN snapshot.
+   */
   public static final String DEFAULT_RESOURCE = "/data/balliol-buildings.json";
 
   private final String resourcePath;
   private final CkanBuildingMapper mapper = new CkanBuildingMapper();
   private List<Building> buildings;
 
-  /** Creates a repository backed by the bundled BALLIOL snapshot. */
+  /**
+   * Creates a repository backed by the bundled BALLIOL snapshot.
+   */
   public CachedBuildingRepository() {
     this(DEFAULT_RESOURCE);
   }
 
-  /** Creates a repository backed by a classpath JSON resource. */
+  /**
+   * Creates a repository backed by a classpath JSON resource.
+   */
   public CachedBuildingRepository(String resourcePath) {
     this.resourcePath = resourcePath;
   }

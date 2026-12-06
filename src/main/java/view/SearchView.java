@@ -1,5 +1,8 @@
 package view;
 
+import interface_adapter.save_favourite.SaveFavouriteController;
+import interface_adapter.save_favourite.SaveFavouriteState;
+import interface_adapter.save_favourite.SaveFavouriteViewModel;
 import interface_adapter.search.SearchController;
 import interface_adapter.search.SearchRow;
 import interface_adapter.search.SearchState;
@@ -32,11 +35,29 @@ public final class SearchView extends JPanel {
       new String[] {"Building ID", "Address", "Ward", "Latest score", "Year"}, 0);
   private final JTable table = new JTable(tableModel);
   private boolean searching;
+  private final SaveFavouriteController saveController;
+  private final JButton saveButton = new JButton("Save Favourite");
 
   /** Creates the search screen. */
-  public SearchView(SearchController controller, SearchViewModel viewModel) {
+  public SearchView(
+          SearchController controller,
+          SearchViewModel viewModel,
+          SaveFavouriteController saveController,
+          SaveFavouriteViewModel saveViewModel) {
     this.controller = controller;
     this.viewModel = viewModel;
+    this.saveController = saveController;
+
+    saveButton.addActionListener(event -> saveSelectedFavourite());
+
+    saveViewModel.addPropertyChangeListener(event -> {
+      if ("state".equals(event.getPropertyName())) {
+        SaveFavouriteState state =
+                (SaveFavouriteState) event.getNewValue();
+        SwingUtilities.invokeLater(
+                () -> statusLabel.setText(state.getMessage()));
+      }
+    });
 
     setLayout(new BorderLayout(10, 10));
     setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
@@ -54,11 +75,26 @@ public final class SearchView extends JPanel {
     });
   }
 
+  private void saveSelectedFavourite() {
+    int selectedRow = table.getSelectedRow();
+
+    if (selectedRow == -1) {
+      statusLabel.setText("Please select a building first.");
+      return;
+    }
+
+    int modelRow = table.convertRowIndexToModel(selectedRow);
+    String rsn = tableModel.getValueAt(modelRow, 0).toString();
+
+    saveController.execute(rsn);
+  }
+
   private JPanel buildQueryBar() {
     JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
     bar.add(new JLabel("Address, ward, or building ID:"));
     bar.add(queryField);
     bar.add(searchButton);
+    bar.add(saveButton);
     return bar;
   }
 
