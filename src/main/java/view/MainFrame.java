@@ -19,14 +19,18 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-/** Main application window with navigation and a card layout for screens. */
+/**
+ * Main application window with navigation and a card layout for screens.
+ */
 public final class MainFrame extends JFrame {
   private final CardLayout cardLayout = new CardLayout();
   private final JPanel cards = new JPanel(cardLayout);
   private final JPanel navItems = new JPanel();
   private final Map<String, JButton> navButtons = new HashMap<>();
 
-  /** Creates the main window and its navigation chrome. */
+  /**
+   * Creates the main window and its navigation chrome.
+   */
   public MainFrame() {
     super("RentSafeTO Explorer");
     setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -39,7 +43,9 @@ public final class MainFrame extends JFrame {
     add(buildFooter(), BorderLayout.SOUTH);
   }
 
-  /** Registers a screen under a card name and adds its navigation button. */
+  /**
+   * Registers a screen under a card name and adds its navigation button.
+   */
   public void addCard(String name, String label, JComponent component) {
     cards.add(component, name);
     navItems.add(navButton(label, name));
@@ -48,7 +54,9 @@ public final class MainFrame extends JFrame {
     navItems.repaint();
   }
 
-  /** Shows a registered card and marks its navigation button active. */
+  /**
+   * Shows a registered card and marks its navigation button active.
+   */
   public void showCard(String name) {
     cardLayout.show(cards, name);
     for (Map.Entry<String, JButton> entry : navButtons.entrySet()) {
