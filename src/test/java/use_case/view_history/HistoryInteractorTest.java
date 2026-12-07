@@ -291,6 +291,7 @@ class HistoryInteractorTest {
     assertEquals("Safety", categories.get(0).getCategory());
     assertEquals(2, categories.get(0).getItems().size());
     assertEquals("a", categories.get(0).getItems().get(0).getName());
+    assertEquals("a description", categories.get(0).getItems().get(0).getDescription());
     assertEquals("c", categories.get(0).getItems().get(1).getName());
     assertEquals("Common areas", categories.get(1).getCategory());
     assertEquals(HistoryInteractor.OTHER_CATEGORY, categories.get(2).getCategory());
@@ -381,7 +382,7 @@ class HistoryInteractorTest {
   }
 
   private static EvaluationItem item(String name, String category, Integer score) {
-    return new EvaluationItem(name, category, score, 1.0, "");
+    return new EvaluationItem(name, category, score, 1.0, name + " description");
   }
 
   private static Evaluation evaluation(
