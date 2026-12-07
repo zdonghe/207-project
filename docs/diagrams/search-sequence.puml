@@ -34,5 +34,6 @@ Presenter -> VM : setState(SearchState)
 VM --> View : property change
 View --> User : render results on the EDT
 
-note right of Interactor : adds an offline or partial-results\nwarning when the result flags are set
+note right of Interactor : normalizes text with SearchTextNormalizer;\nadds an offline or partial-results\nwarning when the result flags are set
+note right of View : SearchView also exposes Copy building ID\n(button, context menu, Ctrl+C); view-only
 @enduml

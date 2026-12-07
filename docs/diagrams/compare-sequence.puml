@@ -18,11 +18,18 @@ Interactor -> Repo : findByRsn(firstRsn)
 Repo --> Interactor : BuildingLookupResult
 Interactor -> Repo : findByRsn(secondRsn)
 Repo --> Interactor : BuildingLookupResult
-Interactor -> Repo : findByWard(ward) for benchmark
+Interactor -> Repo : findByWard(firstWard) for benchmark
 Repo --> Interactor : BuildingLookupResult
+opt second building is in a different ward
+  Interactor -> Repo : findByWard(secondWard) for benchmark
+  Repo --> Interactor : BuildingLookupResult
+end
 Interactor -> Interactor : align years, compute score differences,\nward benchmark, and summary
 Interactor -> Presenter : present(CompareOutputData)
 Presenter -> VM : setState(CompareState)
 VM --> View : property change
 View --> User : table, chart, benchmark, and summary
+
+note right of Repo : live evaluation dataset first;\nbundled BALLIOL cache on failure
+note right of Interactor : handles missing history, non-overlapping years,\nand unavailable or truncated ward data
 @enduml

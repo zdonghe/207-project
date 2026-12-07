@@ -9,6 +9,7 @@ participant "HistoryController" as Controller
 participant "HistoryInteractor" as Interactor
 participant "BuildingDataSource" as Source
 participant "ManagementCompanyLookup\n(CkanRegistrationClient)" as Registration
+participant "Bundled registration snapshot\n(/data/balliol-registrations.json)" as Snapshot
 participant "HistoryPresenter" as Presenter
 participant "HistoryViewModel" as VM
 
@@ -22,12 +23,19 @@ Source --> Interactor : BuildingSearchResult
 Interactor -> Interactor : keep exact RSN match,\norder history, compute changes,\ncollect deficiencies
 opt management company is missing
   Interactor -> Registration : findManagementCompany(rsn)
-  Registration --> Interactor : Optional<String>
+  alt live registration request succeeds
+    Registration --> Interactor : Optional<String>
+  else live request fails with I/O
+    Registration -> Snapshot : read bundled snapshot
+    Snapshot --> Registration : registration records
+    Registration --> Interactor : Optional<String>
+  end
 end
 Interactor -> Presenter : present(HistoryOutputData)
 Presenter -> VM : setState(HistoryState)
 VM --> View : property change
 View --> User : profile, scores, timeline,\ndeficiencies, and changes
 
-note right of Interactor : registration failure is ignored;\ncompany is shown as not recorded
+note right of Registration : snapshot fallback only on IOException;\nif no company is found after fallback,\nhistory still loads and company is shown as not recorded
+note right of View : HistoryView also exposes Compare;\nsee compare sequence
 @enduml
