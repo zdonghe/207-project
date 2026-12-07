@@ -1,8 +1,12 @@
 package app;
 
+import data_access.BuildingEvaluationRepository;
 import data_access.CachedBuildingRepository;
 import data_access.CkanApiClient;
 import data_access.FallbackBuildingDataSource;
+import interface_adapter.compare.CompareController;
+import interface_adapter.compare.ComparePresenter;
+import interface_adapter.compare.CompareViewModel;
 import interface_adapter.search.SearchController;
 import interface_adapter.search.SearchPresenter;
 import interface_adapter.search.SearchViewModel;
@@ -18,9 +22,11 @@ import java.util.function.Consumer;
 import javax.swing.JTable;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
+import use_case.compare.CompareInteractor;
 import use_case.search.BuildingDataSource;
 import use_case.search.SearchInteractor;
 import use_case.view_history.HistoryInteractor;
+import view.CompareView;
 import view.FavouritesPanel;
 import view.HistoryView;
 import view.MainFrame;
@@ -61,10 +67,24 @@ public final class AppBuilder {
     HistoryViewModel historyViewModel = new HistoryViewModel();
     HistoryPresenter historyPresenter = new HistoryPresenter(historyViewModel);
     HistoryInteractor historyInteractor = new HistoryInteractor(dataSource, historyPresenter);
-    HistoryView historyView =
-        new HistoryView(new HistoryController(historyInteractor), historyViewModel);
+    HistoryView historyView;
+
+    CompareViewModel compareViewModel = new CompareViewModel();
+    ComparePresenter comparePresenter = new ComparePresenter(compareViewModel);
+    CompareInteractor compareInteractor = new CompareInteractor(
+        new BuildingEvaluationRepository(), comparePresenter);
+    CompareController compareController = new CompareController(compareInteractor);
+    CompareView compareView = new CompareView(compareController, compareViewModel);
 
     MainFrame frame = new MainFrame();
+    historyView = new HistoryView(
+        new HistoryController(historyInteractor),
+        historyViewModel,
+        (firstRsn, secondRsn) -> {
+          compareView.compare(firstRsn, secondRsn);
+          frame.showCard("compare");
+        });
+
     Consumer<String> openHistory = rsn -> {
       historyView.showBuilding(rsn);
       frame.showCard("history");
@@ -74,6 +94,7 @@ public final class AppBuilder {
     frame.addCard("search", "Search", searchView);
     frame.addCard("favourites", "Favourites", favouritesPanel);
     frame.addCard("history", "Building history", historyView);
+    frame.addCard("compare", "Compare buildings", compareView);
     frame.showCard("search");
     frame.setVisible(true);
     return frame;
