@@ -4,9 +4,9 @@ skinparam packageStyle rectangle
 skinparam shadowing false
 title RentSafeTO Explorer - Clean Architecture
 
-rectangle "Frameworks and Drivers\nSwing views | FlatLaf theme\nCKAN clients | JSON favourites repository\nBundled cache | Composition root" as F
+rectangle "Frameworks and Drivers\nSwing views | FlatLaf theme\nCKAN clients | Compare repository\nJSON favourites repository\nBundled cache | Composition root" as F
 rectangle "Interface Adapters\nControllers | Presenters | View models" as I
-rectangle "Use Cases\nSearch | View history | Save, load, and remove favourites\nCompare (in progress, not integrated)\nInput/output boundaries and data" as U
+rectangle "Use Cases\nSearch | View history | Compare\nSave, load, and remove favourites\nInput/output boundaries and data" as U
 rectangle "Entities\nBuilding | Evaluation | EvaluationItem\nEvaluationChange | Severity" as E
 
 F --> I : user actions

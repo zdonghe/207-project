@@ -104,15 +104,19 @@ Behaviour:
 - The client does not write to the registration dataset.
 - The request limit is 5 records because RSN is expected to identify one building.
 
+## Compare usage
+
+`BuildingEvaluationRepository` uses `datastore_search` on the same evaluation resource. `findByRsn` queries by RSN, `findByWard` queries by ward, and both filter exact matches locally. If the live request fails, it reads the bundled BALLIOL evaluation snapshot. Ward benchmarks are calculated locally from the ward result. The compare client does not write to CKAN.
+
 ## Endpoints not used
 
-`package_search`, `package_show`, `datastore/dump`, and CKAN field metadata are available on this instance, but the current client does not call them. `datastore_search_sql` returns 404 on this instance, so evaluation search filtering and grouping are done locally. Registration lookup filtering is sent to CKAN through the `filters` parameter, with a local exact-RSN check on the returned records. The compare target design also aggregates ward benchmarks locally.
+`package_search`, `package_show`, `datastore/dump`, and CKAN field metadata are available on this instance, but the current client does not call them. `datastore_search_sql` returns 404 on this instance, so evaluation search filtering and grouping are done locally. Registration lookup filtering is sent to CKAN through the `filters` parameter, with a local exact-RSN check on the returned records. Compare uses the same evaluation resource and aggregates ward benchmarks locally.
 
 ## Data handling and cache
 
 - The evaluation API response is read-only.
 - The bundled evaluation cache contains 10 BALLIOL buildings. It is a development and demo sample, not the full dataset.
-- The evaluation cache is used only when the live evaluation request fails.
+- The evaluation cache is used only when the live evaluation request fails. Search, history, and compare share it.
 - The live registration lookup is not cached. On an `IOException`, the client falls back to the bundled BALLIOL registration snapshot.
 - Offline history shows the management company for nine of the ten bundled BALLIOL registration records. RSN `4153770` has no company on record; buildings outside the sample show not recorded.
 - If live evaluation search succeeds but the registration request uses the snapshot, the history screen does not show a separate snapshot notice.
@@ -120,7 +124,7 @@ Behaviour:
 
 ## Verification
 
-The API clients are covered by `CkanApiClientTest` and `CkanRegistrationClientTest`. The mapper and fallback path are covered by `CkanBuildingMapperTest`, `CachedBuildingRepositoryTest`, and `FallbackBuildingDataSourceTest`.
+The API clients are covered by `CkanApiClientTest` and `CkanRegistrationClientTest`. The mapper and fallback path are covered by `CkanBuildingMapperTest`, `CachedBuildingRepositoryTest`, and `FallbackBuildingDataSourceTest`. The compare repository is covered by `BuildingEvaluationRepositoryTest`.
 
 ## Notes
 

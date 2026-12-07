@@ -22,6 +22,7 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+import java.util.function.BiConsumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -52,6 +53,10 @@ public final class HistoryView extends JPanel {
   private final HistoryController controller;
   private final JTextField idField = new JTextField(16);
   private final JButton showButton = UiTheme.primaryButton("View history");
+  private final JTextField compareIdField = new JTextField(12);
+  private final JButton compareButton = UiTheme.secondaryButton("Compare");
+  private final JLabel compareStatusLabel = new JLabel(" ");
+  private final BiConsumer<String, String> compareAction;
   private final JLabel titleLabel = new JLabel(" ");
   private final JLabel statusLabel = new JLabel(PLACEHOLDER);
   private final JLabel noticeLabel = new JLabel(" ");
@@ -62,6 +67,8 @@ public final class HistoryView extends JPanel {
   private final ScrollablePanel content = new ScrollablePanel(new RatioLayout());
   private boolean loading;
   private String pendingId;
+  private String activeId = "";
+  private String displayedId = "";
 
   /**
    * Creates the building history screen.
@@ -70,18 +77,36 @@ public final class HistoryView extends JPanel {
    * @param viewModel observable state of the history screen
    */
   public HistoryView(HistoryController controller, HistoryViewModel viewModel) {
+    this(controller, viewModel, (firstRsn, secondRsn) -> {});
+  }
+
+  /**
+   * Creates the history screen with an action for comparing this building to another.
+   *
+   * @param controller loads the history of a building
+   * @param viewModel observable state of the history screen
+   * @param compareAction opens a comparison for the two RSNs
+   */
+  public HistoryView(
+          HistoryController controller,
+          HistoryViewModel viewModel,
+          BiConsumer<String, String> compareAction) {
     this.controller = controller;
+    this.compareAction = compareAction == null ? (firstRsn, secondRsn) -> {} : compareAction;
 
     setLayout(new BorderLayout(0, 14));
     setBackground(UiTheme.BACKGROUND);
     setBorder(BorderFactory.createEmptyBorder(
-        UiTheme.PAGE_PADDING, UiTheme.PAGE_PADDING,
-        UiTheme.PAGE_PADDING, UiTheme.PAGE_PADDING));
+            UiTheme.PAGE_PADDING, UiTheme.PAGE_PADDING,
+            UiTheme.PAGE_PADDING, UiTheme.PAGE_PADDING));
     add(buildHeader(), BorderLayout.NORTH);
     add(buildContent(), BorderLayout.CENTER);
     content.setVisible(false);
     showButton.addActionListener(event -> showBuilding(idField.getText()));
     idField.addActionListener(event -> showBuilding(idField.getText()));
+    compareButton.setEnabled(false);
+    compareButton.addActionListener(event -> compareBuildings());
+    compareIdField.addActionListener(event -> compareBuildings());
 
     viewModel.addPropertyChangeListener(event -> {
       if (HistoryViewModel.STATE_PROPERTY.equals(event.getPropertyName())) {
@@ -102,6 +127,9 @@ public final class HistoryView extends JPanel {
     statusLabel.setForeground(UiTheme.MUTED);
     statusLabel.setText("Loading building " + id + "...");
     statusRow.setVisible(true);
+    compareButton.setEnabled(false);
+    displayedId = "";
+    compareStatusLabel.setText(" ");
     if (loading) {
       pendingId = id;
       return;
@@ -117,6 +145,7 @@ public final class HistoryView extends JPanel {
       return;
     }
     loading = true;
+    activeId = id;
     showButton.setEnabled(false);
     idField.setEnabled(false);
     progressBar.setVisible(true);
@@ -140,7 +169,7 @@ public final class HistoryView extends JPanel {
           Thread.currentThread().interrupt();
         } catch (ExecutionException ex) {
           render(HistoryState.error(
-              "The building history failed to load unexpectedly. Try again."));
+                  "The building history failed to load unexpectedly. Try again."));
         }
         String next = pendingId;
         pendingId = null;
@@ -151,16 +180,36 @@ public final class HistoryView extends JPanel {
     }.execute();
   }
 
+  private void compareBuildings() {
+    String secondRsn = compareIdField.getText() == null
+            ? "" : compareIdField.getText().trim();
+    if (displayedId.isBlank() || secondRsn.isBlank()) {
+      compareStatusLabel.setText("Enter a second building ID to compare.");
+      return;
+    }
+    if (displayedId.equalsIgnoreCase(secondRsn)) {
+      compareStatusLabel.setText("Choose two different buildings to compare.");
+      return;
+    }
+    compareButton.setEnabled(false);
+    compareStatusLabel.setText("Opening comparison...");
+    compareAction.accept(displayedId, secondRsn);
+    compareButton.setEnabled(true);
+  }
+
   private JComponent buildHeader() {
     JPanel header = new JPanel(new GridBagLayout());
     header.setOpaque(false);
 
-    JPanel top = new JPanel(new BorderLayout(20, 0));
+    JPanel top = new JPanel();
     top.setOpaque(false);
+    top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
     JPanel pageHeader = UiTheme.pageHeader(
-        "Building history", "Scores, deficiencies, and changes over time.");
+            "Building history", "Scores, deficiencies, and changes over time.");
     pageHeader.setBorder(BorderFactory.createEmptyBorder());
-    top.add(pageHeader, BorderLayout.CENTER);
+    pageHeader.setAlignmentX(Component.LEFT_ALIGNMENT);
+    top.add(pageHeader);
+    top.add(Box.createVerticalStrut(10));
 
     final JPanel bar = UiTheme.card(new FlowLayout(FlowLayout.LEFT, 10, 2));
     idField.setFont(UiTheme.font(Font.PLAIN, 14));
@@ -169,7 +218,14 @@ public final class HistoryView extends JPanel {
     idField.getAccessibleContext().setAccessibleName("Building ID");
     bar.add(idField);
     bar.add(showButton);
-    top.add(bar, BorderLayout.EAST);
+    compareIdField.setFont(UiTheme.font(Font.PLAIN, 14));
+    compareIdField.putClientProperty("JTextField.placeholderText", "Second building ID");
+    compareIdField.putClientProperty("JTextField.showClearButton", true);
+    compareIdField.getAccessibleContext().setAccessibleName("Second building ID");
+    bar.add(compareIdField);
+    bar.add(compareButton);
+    bar.setAlignmentX(Component.LEFT_ALIGNMENT);
+    top.add(bar);
 
     titleLabel.setFont(UiTheme.font(Font.BOLD, 22));
     titleLabel.setForeground(UiTheme.TEXT);
@@ -197,8 +253,13 @@ public final class HistoryView extends JPanel {
     constraints.gridy = 2;
     header.add(statusRow, constraints);
     constraints.gridy = 3;
-    constraints.insets = new Insets(0, 0, 0, 0);
+    constraints.insets = new Insets(0, 0, 4, 0);
     header.add(noticeLabel, constraints);
+    compareStatusLabel.setFont(UiTheme.font(Font.PLAIN, 12));
+    compareStatusLabel.setForeground(ATTENTION);
+    constraints.gridy = 4;
+    constraints.insets = new Insets(0, 0, 0, 0);
+    header.add(compareStatusLabel, constraints);
     statusRow.setVisible(false);
     return header;
   }
@@ -242,6 +303,8 @@ public final class HistoryView extends JPanel {
     progressBar.setVisible(false);
     if (!state.getErrorMessage().isEmpty()) {
       content.setVisible(false);
+      displayedId = "";
+      compareButton.setEnabled(false);
       titleLabel.setText(" ");
       noticeLabel.setText(" ");
       noticeLabel.setVisible(false);
@@ -255,6 +318,9 @@ public final class HistoryView extends JPanel {
     statusLabel.setForeground(UiTheme.MUTED);
     statusLabel.setText(" ");
     statusRow.setVisible(false);
+    displayedId = activeId;
+    compareButton.setEnabled(!displayedId.isBlank());
+    compareStatusLabel.setText(" ");
     titleLabel.setText(state.getTitle().isBlank() ? " " : state.getTitle());
     noticeLabel.setText(state.getNotice());
     noticeLabel.setVisible(!state.getNotice().isEmpty());
@@ -270,7 +336,7 @@ public final class HistoryView extends JPanel {
     profileBody.removeAll();
     if (lines.isEmpty()) {
       profileBody.add(wrappedLabel(
-          "No profile details are available.", PROFILE_WIDTH, Font.PLAIN, 13, UiTheme.MUTED));
+              "No profile details are available.", PROFILE_WIDTH, Font.PLAIN, 13, UiTheme.MUTED));
     } else {
       boolean first = true;
       for (String line : lines) {
@@ -295,21 +361,21 @@ public final class HistoryView extends JPanel {
     List<List<String>> rows = state.getHistoryRows();
     if (rows.isEmpty()) {
       String message = state.getLatestSummary().isBlank()
-          ? "No evaluations are on record for this building."
-          : state.getLatestSummary();
+              ? "No evaluations are on record for this building."
+              : state.getLatestSummary();
       JPanel empty = UiTheme.card(new BorderLayout());
       empty.setAlignmentX(Component.LEFT_ALIGNMENT);
       empty.add(wrappedLabel(message, SUMMARY_WIDTH, Font.PLAIN, 13, UiTheme.MUTED),
-          BorderLayout.CENTER);
+              BorderLayout.CENTER);
       empty.setMaximumSize(new Dimension(Integer.MAX_VALUE, empty.getPreferredSize().height));
       timelineBody.add(empty);
     } else {
       int newest = rows.size() - 1;
       timelineBody.add(timelineEntry(
-          newestCard(state, rows.get(newest)), true, rows.size() == 1, UiTheme.ACCENT));
+              newestCard(state, rows.get(newest)), true, rows.size() == 1, UiTheme.ACCENT));
       for (int i = rows.size() - 2; i >= 0; i--) {
         timelineBody.add(timelineEntry(
-            compactCard(rows.get(i)), false, i == 0, UiTheme.ACCENT));
+                compactCard(rows.get(i)), false, i == 0, UiTheme.ACCENT));
       }
     }
     timelineBody.add(Box.createVerticalGlue());
@@ -318,7 +384,7 @@ public final class HistoryView extends JPanel {
   }
 
   private static JPanel timelineEntry(
-      JComponent card, boolean first, boolean last, Color nodeColor) {
+          JComponent card, boolean first, boolean last, Color nodeColor) {
     JPanel entry = new JPanel(new BorderLayout());
     entry.setOpaque(false);
     entry.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -411,13 +477,13 @@ public final class HistoryView extends JPanel {
     JPanel row = new JPanel(new GridLayout(1, 2, 10, 0));
     row.setOpaque(false);
     row.add(subCard(
-        "Deficiencies",
-        state.getDeficiencies(),
-        "No deficiencies in the latest evaluation."));
+            "Deficiencies",
+            state.getDeficiencies(),
+            "No deficiencies in the latest evaluation."));
     row.add(subCard(
-        "Changes since previous",
-        state.getChanges(),
-        "No item scores changed."));
+            "Changes since previous",
+            state.getChanges(),
+            "No item scores changed."));
     return row;
   }
 
@@ -426,8 +492,8 @@ public final class HistoryView extends JPanel {
     card.setOpaque(true);
     card.setBackground(UiTheme.ROW_ALT);
     card.setBorder(BorderFactory.createCompoundBorder(
-        BorderFactory.createLineBorder(UiTheme.BORDER, 1),
-        BorderFactory.createEmptyBorder(10, 12, 10, 12)));
+            BorderFactory.createLineBorder(UiTheme.BORDER, 1),
+            BorderFactory.createEmptyBorder(10, 12, 10, 12)));
     card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
     card.add(label(title, Font.BOLD, 12, UiTheme.NAVY));
     card.add(Box.createVerticalStrut(6));
@@ -457,8 +523,8 @@ public final class HistoryView extends JPanel {
     details.add(label(completedText(cell(row, 1)), Font.PLAIN, 12, UiTheme.MUTED));
     details.add(Box.createVerticalStrut(3));
     details.add(label(
-        "Proactive " + cell(row, 3) + "  -  Reactive " + cell(row, 4),
-        Font.PLAIN, 12, UiTheme.TEXT));
+            "Proactive " + cell(row, 3) + "  -  Reactive " + cell(row, 4),
+            Font.PLAIN, 12, UiTheme.TEXT));
     details.add(Box.createVerticalStrut(2));
     details.add(label("Deficiencies " + cell(row, 5), Font.PLAIN, 12, UiTheme.MUTED));
     card.add(details, BorderLayout.CENTER);
@@ -523,20 +589,20 @@ public final class HistoryView extends JPanel {
     int split = summary.indexOf(" (");
     if (split > 0) {
       panel.add(wrappedLabel(
-          summary.substring(0, split), SUMMARY_WIDTH, Font.PLAIN, 13, UiTheme.MUTED));
+              summary.substring(0, split), SUMMARY_WIDTH, Font.PLAIN, 13, UiTheme.MUTED));
       panel.add(wrappedLabel(
-          summary.substring(split + 1), SUMMARY_WIDTH, Font.PLAIN, 13, UiTheme.MUTED));
+              summary.substring(split + 1), SUMMARY_WIDTH, Font.PLAIN, 13, UiTheme.MUTED));
     } else {
       panel.add(wrappedLabel(
-          summary, SUMMARY_WIDTH, Font.PLAIN, 13, UiTheme.MUTED));
+              summary, SUMMARY_WIDTH, Font.PLAIN, 13, UiTheme.MUTED));
     }
     return panel;
   }
 
   private static JLabel wrappedLabel(
-      String text, int width, int style, int size, Color color) {
+          String text, int width, int style, int size, Color color) {
     JLabel label = new JLabel(
-        "<html><div style='width:" + width + "px'>" + escapeHtml(text) + "</div></html>");
+            "<html><div style='width:" + width + "px'>" + escapeHtml(text) + "</div></html>");
     label.setFont(UiTheme.font(style, size));
     label.setForeground(color);
     label.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -582,8 +648,8 @@ public final class HistoryView extends JPanel {
       Dimension left = parent.getComponent(0).getPreferredSize();
       Dimension right = parent.getComponent(1).getPreferredSize();
       return new Dimension(
-          left.width + COLUMN_GAP + right.width,
-          Math.max(left.height, right.height));
+              left.width + COLUMN_GAP + right.width,
+              Math.max(left.height, right.height));
     }
 
     @Override
@@ -594,8 +660,8 @@ public final class HistoryView extends JPanel {
       Dimension left = parent.getComponent(0).getMinimumSize();
       Dimension right = parent.getComponent(1).getMinimumSize();
       return new Dimension(
-          left.width + COLUMN_GAP + right.width,
-          Math.max(left.height, right.height));
+              left.width + COLUMN_GAP + right.width,
+              Math.max(left.height, right.height));
     }
 
     @Override
@@ -611,10 +677,10 @@ public final class HistoryView extends JPanel {
       Component right = parent.getComponent(1);
       left.setBounds(insets.left, insets.top, leftWidth, left.getPreferredSize().height);
       right.setBounds(
-          insets.left + leftWidth + COLUMN_GAP,
-          insets.top,
-          Math.max(0, width - leftWidth - COLUMN_GAP),
-          height);
+              insets.left + leftWidth + COLUMN_GAP,
+              insets.top,
+              Math.max(0, width - leftWidth - COLUMN_GAP),
+              height);
     }
   }
 
@@ -661,13 +727,13 @@ public final class HistoryView extends JPanel {
 
     @Override
     public int getScrollableUnitIncrement(
-        Rectangle visibleRect, int orientation, int direction) {
+            Rectangle visibleRect, int orientation, int direction) {
       return 16;
     }
 
     @Override
     public int getScrollableBlockIncrement(
-        Rectangle visibleRect, int orientation, int direction) {
+            Rectangle visibleRect, int orientation, int direction) {
       return Math.max(visibleRect.height - 20, 20);
     }
 
