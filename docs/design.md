@@ -24,7 +24,7 @@ No entity or use-case class imports Swing, `data_access`, `view`, or `app`. Data
 
 ### Dependency notes
 
-`HistoryInteractor` and `SearchFavouriteBuildingLookup` both reuse `use_case.search.BuildingDataSource` and `BuildingSearchResult`. This is not an outward Dependency Rule violation: the interface and data live in the use-case layer, and the dependency points inward. Reusing the interface avoids duplicating building lookup rules and keeps search, history, and favourites consistent. If the team wanted zero coupling between use cases, the next refactor would be to extract a shared `BuildingRepository` interface for all building lookups.
+`HistoryInteractor` and `SearchFavouriteBuildingLookup` both reuse `use_case.search.BuildingDataSource` and `BuildingSearchResult`. This is not an outward Dependency Rule violation: the interface and data live in the use-case layer, and the dependency stays within that layer. Reusing the interface avoids duplicating building lookup rules and keeps search, history, and favourites consistent. If the team wanted zero coupling between use cases, the next refactor would be to extract a shared `BuildingRepository` interface for all building lookups.
 
 The favourites use cases share `use_case.save_favourite.FavouriteRepository`, so load and remove depend on an interface declared in another feature package. This is coupling inside the use-case layer, not an outward dependency, but it is not zero coupling. `FavouriteRepository` also declares checked `IOException`; a use-case-specific exception would remove that JDK I/O detail from the interactors. Both are candidates for a shared `use_case.favourites` package and a narrower repository interface.
 
@@ -210,7 +210,7 @@ Behaviour:
 - `mvn clean test` runs Checkstyle, tests, the coverage report, and the coverage check.
 - GitHub Actions runs `mvn clean verify` on pushes to main and on pull requests.
 - The team contract sets a target of at least two reviewers per pull request, and requires the branch to compile, tests to pass, and Checkstyle to report no new errors before review. Review coverage varied across the term; several earlier PRs recorded fewer formal approvals.
-- Representative PRs: [Checkstyle and documentation](https://github.com/zdonghe/207-project/pull/11), [search](https://github.com/zdonghe/207-project/pull/17), [save and load favourites](https://github.com/zdonghe/207-project/pull/19), [view history](https://github.com/zdonghe/207-project/pull/20), and [search normalization](https://github.com/zdonghe/207-project/pull/24).
+- Representative PRs: [Checkstyle and documentation](https://github.com/zdonghe/207-project/pull/11), [search](https://github.com/zdonghe/207-project/pull/17), [save and load favourites](https://github.com/zdonghe/207-project/pull/19), [view history](https://github.com/zdonghe/207-project/pull/20), [CI workflow](https://github.com/zdonghe/207-project/pull/22), [search normalization](https://github.com/zdonghe/207-project/pull/24), and [UI polish](https://github.com/zdonghe/207-project/pull/26).
 
 ## Known limitations
 
