@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-/** Tests the query normalization chain. */
+/** Tests the query normalization pipeline. */
 class SearchTextNormalizerTest {
   private final SearchTextNormalizer normalizer = new SearchTextNormalizer();
 

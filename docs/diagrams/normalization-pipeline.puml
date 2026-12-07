@@ -44,7 +44,7 @@ SearchTextNormalizer --> NormalizationHandler : first
 BuildingMatcher --> SearchTextNormalizer
 
 note right of SearchTextNormalizer
-  Builds the ordered filter chain.
+  Builds the ordered filter pipeline.
   All filters run; no short-circuit.
 end note
 

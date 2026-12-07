@@ -128,7 +128,7 @@ public final class BuildingMatcher {
   }
 
   /**
-   * Normalizes text for matching through the normalization chain.
+   * Normalizes text for matching through the normalization pipeline.
    *
    * @param value the text to normalize
    * @return the normalized text

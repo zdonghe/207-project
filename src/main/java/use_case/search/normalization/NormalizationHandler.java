@@ -1,10 +1,10 @@
 package use_case.search.normalization;
 
-/** One step in the query normalization chain. */
+/** One filter in the query normalization pipeline. */
 interface NormalizationHandler {
-  /** Sets the next handler in the chain. */
+  /** Sets the next filter in the pipeline. */
   void setNext(NormalizationHandler next);
 
-  /** Handles the value and forwards it to the next handler. */
+  /** Processes the value and forwards it to the next filter. */
   String handle(String value);
 }

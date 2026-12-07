@@ -18,7 +18,7 @@ Current implementation:
 - Search use case, controller, presenter, view model, and search screen implemented.
 - Search reads live CKAN data and falls back to a bundled BALLIOL snapshot.
 - Search requests run off the event dispatch thread, and results render back on it.
-- Search text normalization uses an ordered Pipes and Filters pipeline with Template Method handlers.
+- Search text normalization uses an ordered Pipes and Filters pipeline with Template Method filters.
 - CKAN JSON is parsed with Gson 2.15.0 over the Java 11 `HttpClient`.
 - Detail, compare, and save/load planned.
 
@@ -90,7 +90,7 @@ Implemented:
 - **Pipes and Filters:** `SearchTextNormalizer` passes search text through ordered normalization filters.
 - **Template Method:** `AbstractNormalizationHandler.handle` fixes the forwarding algorithm, and each filter supplies one transformation.
 
-![Query normalization pipeline](diagrams/normalization-chain.svg)
+![Query normalization pipeline](diagrams/normalization-pipeline.svg)
 
 Planned:
 
@@ -100,7 +100,7 @@ The planned patterns are part of the target design. They should not be described
 
 ## Design principles
 
-- **SRP:** entity rules, the API adapter, the cache repository, the record mapper, the query matcher, and each normalization handler have separate responsibilities.
+- **SRP:** entity rules, the API adapter, the cache repository, the record mapper, the query matcher, and each normalization filter have separate responsibilities.
 - **DIP:** the search interactor depends on `BuildingDataSource`, not on HTTP or file APIs. Data access implements the interface.
 - **ISP:** small interfaces keep each use case dependent only on the operations it needs.
 - **OCP:** new normalization rules are added by implementing one filter and inserting it into `SearchTextNormalizer`; `BuildingMatcher` and `SearchInteractor` do not change. New ranking strategies remain planned.

@@ -1,10 +1,10 @@
 package use_case.search.normalization;
 
-/** Runs search text through the normalization chain. */
+/** Runs search text through the normalization pipeline. */
 public final class SearchTextNormalizer {
   private final NormalizationHandler first;
 
-  /** Builds the normalization chain. */
+  /** Builds the normalization pipeline. */
   public SearchTextNormalizer() {
     final NormalizationHandler trimCase = new TrimCaseHandler();
     final NormalizationHandler accents = new AccentHandler();

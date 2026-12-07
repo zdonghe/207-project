@@ -1,6 +1,6 @@
 package use_case.search.normalization;
 
-/** Base handler that forwards normalized text to the next handler. */
+/** Base filter that forwards normalized text to the next filter. */
 abstract class AbstractNormalizationHandler implements NormalizationHandler {
   private NormalizationHandler next;
 
