@@ -20,13 +20,15 @@ Interactor -> Interactor : validate query
 Interactor -> Source : search(query)
 Source -> Live : search(query)
 alt live request succeeds
+  Live -> Live : filter matches
   Live --> Source : BuildingSearchResult
 else live request fails
   Source -> Cache : search(query)
+  Cache -> Cache : filter matches
   Cache --> Source : BuildingSearchResult
 end
 Source --> Interactor : BuildingSearchResult
-Interactor -> Interactor : filter, rank with BuildingMatcher,\nsort, build status message
+Interactor -> Interactor : map matches, rank with\nBuildingMatcher, sort, build message
 Interactor -> Presenter : present(SearchOutputData)
 Presenter -> VM : setState(SearchState)
 VM --> View : property change

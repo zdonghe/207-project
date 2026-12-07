@@ -123,10 +123,10 @@ Each team member leads one use case. The MVP is complete when all four use cases
 <summary>Extensions</summary>
 
 - **2a. The building ID is not found.** The system explains that no building matches the ID.
-- **2b. No evaluation records exist for the ID.** The system explains that no building history was found.
+- **2b. No evaluation records exist for the ID.** The system explains that no evaluations are on record for this building.
 - **2c. The management company cannot be loaded.** The history still loads and the company is shown as not recorded.
 - **3a. Some scores are not applicable.** The system shows them as not applicable and leaves them out of comparisons.
-- **4a. There is only one evaluation.** The system hides the change comparison.
+- **4a. There is only one evaluation.** The system shows that there is no earlier evaluation to compare with and that no item scores changed.
 
 </details>
 
@@ -239,7 +239,7 @@ Relationships: a `Building` has zero or more `Evaluation` objects. An `Evaluatio
 - Apartment Building Evaluation, 2023-current: `244f7a02-da5c-425b-b55f-fbdd133dd732`
 - Apartment Building Registration: `3ad76a8c-0518-4df2-b94e-8c747d62f8c1`
 
-**How it is used in the program:** The evaluation endpoint supplies building profiles and evaluation history for search and history. The registration endpoint supplies the management company shown on the history screen. Search falls back to a bundled BALLIOL snapshot when the live evaluation request fails. Live responses are read-only and are not written to disk.
+**How it is used in the program:** The evaluation endpoint supplies building profiles and evaluation history for search and history. When the evaluation records do not include a management company, the registration endpoint supplies the company shown on the history screen. Search falls back to a bundled BALLIOL snapshot when the live evaluation request fails. Live responses are read-only and are not written to disk.
 
 **Successful calls:** Both endpoints were verified on 2026-12-06. The evaluation resource reports 7,159 records; a BALLIOL search returns 20 evaluation records for 10 buildings. The registration resource reports 3,611 records; RSN `4244920` returns `SHIPLAKE PROPERTIES LTD.`.
 
@@ -253,7 +253,7 @@ Field mapping, request details, and observed responses are in [`docs/api.md`](do
 
 ## Data persistence
 
-Favourites are stored in `favourites.json` in the working directory as a JSON array of RentSafeTO building IDs. The repository supports save, load, and remove operations, prevents duplicates, treats a missing file as an empty list, and reports a corrupt file as an error. Live API data is not persisted; the bundled BALLIOL snapshot is a read-only fallback used for offline development and demos.
+Favourites are stored in `favourites.json` in the working directory as a JSON array of RentSafeTO building IDs. The repository supports save, load, and remove operations, prevents duplicates, and treats a missing file, an empty file, or a JSON `null` as an empty list. Invalid JSON is reported as an error. Live API data is not persisted; the bundled BALLIOL snapshot is a read-only fallback used for offline development and demos.
 
 ## Clean Architecture
 
@@ -293,11 +293,11 @@ The editable PlantUML sources are in `docs/diagrams/`.
 ## Testing and code quality
 
 - `mvn clean test` runs 221 JUnit 5 tests. The current build has 0 failures and 0 errors.
-- Checkstyle uses the Google checks and reports 0 violations. The build fails on new violations.
+- Checkstyle uses the Google checks and reports 0 violations with the project suppressions. The suppressions cover `PackageName` for the underscore-named `use_case`, `data_access`, and `interface_adapter` packages. The build fails on new unsuppressed violations.
 - JaCoCo enforces 100 percent line coverage for every class in `entity` and `use_case`. The rule uses `element=CLASS`, so it checks each class and subpackage rather than the whole bundle.
 - GitHub Actions runs `mvn clean verify` on pushes to main and on pull requests.
 - Tests cover entities, data access, use cases, interface adapters, integration flows, and view utilities.
-- Work is reviewed through pull requests with at least two reviewers. The team contract requires tests and Checkstyle to pass before review. Representative PRs include [Checkstyle and documentation](https://github.com/zdonghe/207-project/pull/11), [search](https://github.com/zdonghe/207-project/pull/17), [save and load favourites](https://github.com/zdonghe/207-project/pull/19), [view history](https://github.com/zdonghe/207-project/pull/20), and [search normalization](https://github.com/zdonghe/207-project/pull/24).
+- Work is developed through pull requests. The team contract sets a target of at least two reviewers, and requires tests and Checkstyle to pass before review; review coverage varied across the term and several earlier PRs recorded fewer formal approvals. Representative PRs include [Checkstyle and documentation](https://github.com/zdonghe/207-project/pull/11), [search](https://github.com/zdonghe/207-project/pull/17), [save and load favourites](https://github.com/zdonghe/207-project/pull/19), [view history](https://github.com/zdonghe/207-project/pull/20), and [search normalization](https://github.com/zdonghe/207-project/pull/24).
 
 ## Demo walkthrough
 
@@ -313,7 +313,7 @@ The editable PlantUML sources are in `docs/diagrams/`.
 - Compare is not integrated in the current build.
 - Offline history shows management company as not recorded because the registration lookup is live-only.
 - The bundled BALLIOL cache contains 10 buildings, not the full dataset.
-- Evaluation item category names are not shown as a separate grouped view in the history screen yet.
+- Evaluation item category, weight, and description values are not populated by the CKAN mapper. The history data groups every item under `Other`, and the screen does not render a separate grouped category view.
 - The public dataset page may label the evaluation dataset as Retired; the app relies on CKAN API metadata.
 
 ## Future work

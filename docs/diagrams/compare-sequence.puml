@@ -11,8 +11,8 @@ participant "ComparePresenter" as Presenter
 participant "CompareViewModel" as VM
 
 User -> View : choose two building IDs
-View -> Controller : execute(CompareInputData)
-Controller -> Interactor : execute(inputData)
+View -> Controller : compare(firstRsn, secondRsn)
+Controller -> Interactor : execute(CompareInputData)
 Interactor -> Interactor : validate two different IDs
 Interactor -> Repo : findByRsn(firstRsn)
 Repo --> Interactor : BuildingLookupResult

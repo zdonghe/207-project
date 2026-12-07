@@ -15,13 +15,14 @@ City of Toronto Open Data CKAN API.
   - Dataset refreshed 2026-12-06
 - Apartment Building Registration: `3ad76a8c-0518-4df2-b94e-8c747d62f8c1`
   - 3,611 records
-  - Resource refreshed 2026-07-05
+  - Datastore resource last modified 2026-07-05
+  - Dataset last refreshed 2026-11-24
 
 Both resources were queried successfully on 2026-12-06.
 
 ## Evaluation endpoint
 
-`CkanApiClient` uses `datastore_search` on the evaluation resource. It searches by address, ward, or building ID. CKAN `q` is full-text, so the client filters the returned records locally to RSN, address, ward, and ward name. Requests are capped at 10,000 records. If the live request fails, search falls back to the bundled BALLIOL snapshot. Live responses are not written to disk.
+`CkanApiClient` uses `datastore_search` on the evaluation resource. It searches by address, ward, or building ID. CKAN `q` is full-text, so the client filters the returned records locally to RSN, address, ward, and ward name. The match is recall-oriented: a numeric ward key is also tested as an address substring, so a ward query can return a building whose address contains that number even when the building is in another ward. Requests are capped at 10,000 records. If the live request fails, search falls back to the bundled BALLIOL snapshot. Live responses are not written to disk.
 
 Example request:
 
@@ -56,9 +57,11 @@ Field mapping:
 | `PROACTIVE BUILDING SCORE` | `Evaluation.proactiveScore` |
 | `CURRENT REACTIVE SCORE` | `Evaluation.reactiveScore` |
 
-Each evaluation item column becomes an `EvaluationItem`. An item value is 0 to 3, or `N/A` when the item was not evaluated. The mapper ignores non-item fields such as registration year, grid coordinates, and record identifiers.
+The mapper also accepts `PROP_MANAGEMENT_COMPANY_NAME` or `MANAGEMENT COMPANY` when either field is present in an evaluation record, using it as `Building.managementCompany`.
 
-If the response is truncated because the datastore total is larger than the request limit, the search result is marked as truncated and the UI warns that only part of the data is shown.
+Each evaluation item column becomes an `EvaluationItem`. The mapper treats every field outside its non-item denylist as an item candidate and keeps only values from 0 to 3 or `N/A`. It does not populate category, weight, or description: every item has an empty category, weight `1.0`, and an empty description. The history output therefore groups all items under `Other`, and the history screen does not render category rows. The mapper ignores non-item fields such as registration year, `NO OF AREAS EVALUATED`, `NUMBERING OF PROPERTY`, grid coordinates, and record identifiers.
+
+If the response is truncated because the datastore total is larger than the request limit, the search result is marked as truncated and the UI warns that only part of the data is shown. The current evaluation dataset has fewer than 10,000 records, so this warning cannot trigger against the live data today; the code path is covered by unit tests.
 
 ## Registration endpoint
 
@@ -79,16 +82,18 @@ The `filters` value is URL-encoded JSON:
 Observed result for RSN `4244920`:
 
 - `success: true`
-- `RSN`: `4244920`
-- `SITE_ADDRESS`: `118  BALLIOL ST`
+- `RSN`: `4244920` (JSON number, not a string)
+- `SITE_ADDRESS`: `"118  BALLIOL ST "` (two spaces after `118` and a trailing space; the client trims the value)
 - `PROP_MANAGEMENT_COMPANY_NAME`: `SHIPLAKE PROPERTIES LTD.`
+
+The registration client uses `RSN` only as the lookup key. It does not create a `Building` or set `Building.managementCompany`.
 
 Field mapping:
 
 | CKAN field | Project field |
 | --- | --- |
-| `RSN` | `Building.rsn` |
-| `PROP_MANAGEMENT_COMPANY_NAME` | `Building.managementCompany` |
+| `RSN` | Registration lookup key |
+| `PROP_MANAGEMENT_COMPANY_NAME` | `HistoryOutputData.Profile.managementCompany` |
 
 Behaviour:
 
@@ -99,7 +104,7 @@ Behaviour:
 
 ## Endpoints not used
 
-`package_search`, `package_show`, `datastore/dump`, and CKAN field metadata are available on this instance, but the current client does not call them. `datastore_search_sql` returns 404 on this instance, so filtering and grouping are done locally. The compare target design also aggregates ward benchmarks locally.
+`package_search`, `package_show`, `datastore/dump`, and CKAN field metadata are available on this instance, but the current client does not call them. `datastore_search_sql` returns 404 on this instance, so evaluation search filtering and grouping are done locally. Registration lookup filtering is sent to CKAN through the `filters` parameter, with a local exact-RSN check on the returned records. The compare target design also aggregates ward benchmarks locally.
 
 ## Data handling and cache
 

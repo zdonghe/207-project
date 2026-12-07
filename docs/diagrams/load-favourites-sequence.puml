@@ -12,6 +12,7 @@ participant "LoadFavouritesPresenter" as Presenter
 participant "LoadFavouritesViewModel" as VM
 
 User -> View : open Favourites or choose Refresh
+View -> View : start SwingWorker
 View -> Controller : execute()
 Controller -> Interactor : execute()
 Interactor -> Repo : getAll()
@@ -27,12 +28,12 @@ end
 alt load succeeds
   Interactor -> Presenter : prepareSuccessView(LoadFavouritesOutputData)
   Presenter -> VM : setState(...), firePropertyChange()
-  View -> VM : getState() after SwingWorker
+  View -> VM : getState() in done()
   View --> User : saved buildings or unavailable details
 else read or parse fails
   Interactor -> Presenter : prepareFailView("Unable to load favourites.")
   Presenter -> VM : setState(...), firePropertyChange()
-  View -> VM : getState() after SwingWorker
+  View -> VM : getState() in done()
   View --> User : error message
 end
 
