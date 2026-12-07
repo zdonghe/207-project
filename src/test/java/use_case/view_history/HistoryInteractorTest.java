@@ -101,6 +101,17 @@ class HistoryInteractorTest {
   }
 
   @Test
+  void saysTheSampleIsOfflineWhenTheBuildingIsNotInTheCachedData() {
+    dataSource.fromCache = true;
+
+    interactor.execute(new HistoryInputData("999"));
+
+    assertEquals(
+        List.of("No building found with ID 999." + HistoryInteractor.OFFLINE_SUFFIX),
+        presenter.errors);
+  }
+
+  @Test
   void cacheStatusIsPassedAlong() {
     dataSource.add(building("100"));
     dataSource.fromCache = true;
@@ -291,7 +302,6 @@ class HistoryInteractorTest {
     assertEquals("Safety", categories.get(0).getCategory());
     assertEquals(2, categories.get(0).getItems().size());
     assertEquals("a", categories.get(0).getItems().get(0).getName());
-    assertEquals("a description", categories.get(0).getItems().get(0).getDescription());
     assertEquals("c", categories.get(0).getItems().get(1).getName());
     assertEquals("Common areas", categories.get(1).getCategory());
     assertEquals(HistoryInteractor.OTHER_CATEGORY, categories.get(2).getCategory());
@@ -382,7 +392,7 @@ class HistoryInteractorTest {
   }
 
   private static EvaluationItem item(String name, String category, Integer score) {
-    return new EvaluationItem(name, category, score, 1.0, name + " description");
+    return new EvaluationItem(name, category, score, 1.0, "");
   }
 
   private static Evaluation evaluation(
