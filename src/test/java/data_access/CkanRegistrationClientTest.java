@@ -92,6 +92,28 @@ class CkanRegistrationClientTest {
     assertFails(() -> client("[]").findManagementCompany("1"));
   }
 
+  @Test
+  void doesNotUseTheSnapshotWhenTheServiceAnswers() {
+    CkanRegistrationClient online = new CkanRegistrationClient(
+        ENDPOINT,
+        CkanRegistrationClient.withSnapshotFallback(uri -> RESPONSE, "/data/nope.json"));
+
+    assertEquals(Optional.of("BALLIOL MANAGEMENT INC."), online.findManagementCompany("4153770"));
+  }
+
+  @Test
+  void failsWhenTheServiceIsUnreachableAndThereIsNoSnapshot() {
+    CkanRegistrationClient offline = new CkanRegistrationClient(
+        ENDPOINT,
+        CkanRegistrationClient.withSnapshotFallback(
+            uri -> {
+              throw new IOException("offline");
+            },
+            "/data/nope.json"));
+
+    assertFails(() -> offline.findManagementCompany("4153770"));
+  }
+
   private CkanRegistrationClient client(String body) {
     return new CkanRegistrationClient(ENDPOINT, uri -> {
       requests.add(uri);
