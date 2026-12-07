@@ -113,7 +113,7 @@
                         <configuration>
                             <rules>
                                 <rule>
-                                    <element>BUNDLE</element>
+                                    <element>CLASS</element>
                                     <includes>
                                         <include>entity.*</include>
                                         <include>use_case.*</include>
