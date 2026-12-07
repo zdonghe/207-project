@@ -1,0 +1,35 @@
+@startuml
+title Save a favourite (implemented)
+skinparam maxMessageSize 140
+
+actor "Prospective tenant" as User
+participant "SearchView" as View
+participant "SaveFavouriteController" as Controller
+participant "SaveFavouriteInteractor" as Interactor
+participant "FavouriteRepository\n(JsonFavouriteRepository)" as Repo
+participant "SaveFavouritePresenter" as Presenter
+participant "SaveFavouriteViewModel" as VM
+
+User -> View : select building, choose Save favourite
+View -> Controller : execute(rsn)
+Controller -> Interactor : execute(SaveFavouriteInputData)
+Interactor -> Interactor : validate selection
+alt selection is blank
+  Interactor -> Presenter : prepareFailView("No building selected.")
+else selection is valid
+  Interactor -> Repo : contains(rsn)
+  alt already saved
+    Interactor -> Presenter : prepareFailView("Building is already a favourite.")
+  else new favourite
+    Interactor -> Repo : save(rsn)
+    alt write succeeds
+      Interactor -> Presenter : prepareSuccessView(outputData)
+    else write fails
+      Interactor -> Presenter : prepareFailView("Unable to save favourite.")
+    end
+  end
+end
+Presenter -> VM : setState(...), firePropertyChange()
+VM --> View : property change
+View --> User : success or error message
+@enduml

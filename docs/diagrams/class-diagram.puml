@@ -1,5 +1,7 @@
 @startuml
 skinparam classAttributeIconSize 0
+skinparam shadowing false
+title RentSafeTO Explorer - implemented domain model
 
 package "Entities" {
   class Building {
@@ -68,47 +70,15 @@ package "Entities" {
   }
 }
 
-package "Planned entities" {
-  class Score <<planned>> {
-    - type : ScoreType
-    - value : Integer
-    + isValid() : boolean
-    + getRiskLevel() : RiskLevel
-    + compareTo(other : Score) : int
-  }
-
-  enum ScoreType <<planned>> {
-    CURRENT
-    PROACTIVE
-    REACTIVE
-  }
-
-  enum RiskLevel <<planned>> {
-    UNKNOWN
-    LOW
-    MEDIUM
-    HIGH
-  }
-
-  class Favourite <<planned>> {
-    - rsn : String
-    - building : Building
-    - note : String
-    - addedAt : LocalDateTime
-    + updateNote(note : String) : void
-    + isStale() : boolean
-    + getBuilding() : Building
-  }
-}
-
 Building "1" -- "*" Evaluation : has
 Evaluation "1" *-- "*" EvaluationItem : contains
 EvaluationItem --> Severity : has
 Evaluation ..> EvaluationChange : creates
-Evaluation "1" *-- "0..3" Score : has (planned)
-Favourite "*" -- "1" Building : refers to
 
-legend right
-  <<planned>> = not implemented yet
-endlegend
+note right of Building
+  A building is identified by its
+  RentSafeTO registration number.
+  Favourites are stored as RSNs;
+  there is no separate Favourite entity.
+end note
 @enduml
