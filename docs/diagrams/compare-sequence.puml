@@ -1,20 +1,30 @@
 @startuml
+title Compare two buildings use case (in progress)
+skinparam maxMessageSize 140
+
 actor "Prospective tenant" as User
-participant "CompareView" as View
+participant "CompareView\n(in progress)" as View
 participant "CompareController" as Controller
 participant "CompareInteractor" as Interactor
 participant "EvaluationRepository" as Repo
 participant "ComparePresenter" as Presenter
 participant "CompareViewModel" as VM
 
-User -> View : select buildings and choose Compare
-View -> Controller : compare(selection)
-Controller -> Interactor : execute(inputData)
-Interactor -> Repo : findEvaluations(selection)
-Repo --> Interactor : evaluation histories
-Interactor -> Interactor : align years, compute differences and ward benchmark
-Interactor -> Presenter : present(outputData)
-Presenter -> VM : update(table, chart, summary)
+User -> View : choose two building IDs
+View -> Controller : compare(firstRsn, secondRsn)
+Controller -> Interactor : execute(CompareInputData)
+Interactor -> Interactor : validate two different IDs
+Interactor -> Repo : findByRsn(firstRsn)
+Repo --> Interactor : BuildingLookupResult
+Interactor -> Repo : findByRsn(secondRsn)
+Repo --> Interactor : BuildingLookupResult
+Interactor -> Repo : findByWard(ward) for benchmark
+Repo --> Interactor : BuildingLookupResult
+Interactor -> Interactor : align years, compute differences,\nward benchmark, and summary
+Interactor -> Presenter : present(CompareOutputData)
+Presenter -> VM : setState(CompareState)
 VM --> View : property change
-View --> User : display comparison
+View --> User : side-by-side comparison
+
+note right of View : not yet integrated in the current build
 @enduml

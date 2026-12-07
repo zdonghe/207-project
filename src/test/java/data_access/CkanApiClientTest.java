@@ -196,11 +196,31 @@ class CkanApiClientTest {
   }
 
   @Test
+  void searchUsesRecallQueryForStreetAndUnitQueries() {
+    assertRecallQuery("44 Balliol Street");
+    assertRecallQuery("44 Balliol St Unit 5");
+  }
+
+  @Test
   void malformedResponseThrowsDataAccessException() {
     CkanApiClient client = new CkanApiClient(
         URI.create("https://example.test/search"), uri -> "not json");
 
     assertThrows(BuildingDataAccessException.class, () -> client.search("BALLIOL"));
+  }
+
+  private static void assertRecallQuery(String query) {
+    AtomicReference<URI> requested = new AtomicReference<>();
+    CkanApiClient client = new CkanApiClient(
+        URI.create("https://example.test/search"),
+        uri -> {
+          requested.set(uri);
+          return "[]";
+        });
+
+    client.search(query);
+
+    assertTrue(requested.get().getRawQuery().contains("q=44+Balliol"));
   }
 
   private static String record(

@@ -1,0 +1,40 @@
+@startuml
+title Remove a favourite (implemented)
+skinparam maxMessageSize 140
+
+actor "Prospective tenant" as User
+participant "FavouritesPanel" as View
+participant "RemoveFavouriteController" as Controller
+participant "RemoveFavouriteInteractor" as Interactor
+participant "FavouriteRepository\n(JsonFavouriteRepository)" as Repo
+participant "RemoveFavouritePresenter" as Presenter
+participant "RemoveFavouriteViewModel" as VM
+
+User -> View : select building, choose Remove Favourite
+View -> View : start SwingWorker
+View -> Controller : execute(rsn)
+Controller -> Interactor : execute(rsn)
+Interactor -> Interactor : validate selection
+alt selection is blank
+  Interactor -> Presenter : prepareFailView("Please select a favourite to remove.")
+else selection is valid
+  Interactor -> Repo : contains(rsn)
+  alt not saved
+    Interactor -> Presenter : prepareFailView("Building is not in favourites.")
+  else saved
+    Interactor -> Repo : remove(rsn)
+    alt write succeeds
+      Interactor -> Presenter : prepareSuccessView(outputData)
+    else write fails
+      Interactor -> Presenter : prepareFailView("Unable to remove favourite.")
+    end
+  end
+end
+Presenter -> VM : setState(...), firePropertyChange()
+View -> VM : getState() in done()
+View --> User : confirmation or error
+
+opt removal succeeded
+  View -> View : restart load flow
+end
+@enduml

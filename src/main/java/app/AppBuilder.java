@@ -3,6 +3,7 @@ package app;
 import data_access.BuildingEvaluationRepository;
 import data_access.CachedBuildingRepository;
 import data_access.CkanApiClient;
+import data_access.CkanRegistrationClient;
 import data_access.FallbackBuildingDataSource;
 import interface_adapter.compare.CompareController;
 import interface_adapter.compare.ComparePresenter;
@@ -22,25 +23,22 @@ import java.util.function.Consumer;
 import javax.swing.JTable;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
-import use_case.compare.CompareInteractor;
 import use_case.search.BuildingDataSource;
 import use_case.search.SearchInteractor;
 import use_case.view_history.HistoryInteractor;
 import view.CompareView;
 import view.FavouritesPanel;
 import view.HistoryView;
+import view.HomeView;
 import view.MainFrame;
 import view.SearchView;
+import view.UiTheme;
 
-/**
- * Composition root that wires data sources, use cases, presenters, and views.
- */
+/** Composition root that wires data sources, use cases, presenters, and views. */
 public final class AppBuilder {
-  /**
-   * Builds the search screen and shows the main window.
-   */
+  /** Builds the application shell and shows the main window. */
   public MainFrame build() {
-    applySystemLookAndFeel();
+    UiTheme.install();
     BuildingDataSource dataSource = new FallbackBuildingDataSource(
         new CkanApiClient(), new CachedBuildingRepository());
 
@@ -48,15 +46,7 @@ public final class AppBuilder {
     SearchPresenter presenter = new SearchPresenter(viewModel);
     SearchInteractor interactor = new SearchInteractor(dataSource, presenter);
     SearchController controller = new SearchController(interactor);
-    FavouritesModule favourites =
-        new FavouritesModule(
-            Path.of("favourites.json"),
-            dataSource);
-    SearchView searchView = new SearchView(
-        controller,
-        viewModel,
-        favourites.getSaveController(),
-        favourites.getSaveViewModel());
+    FavouritesModule favourites = new FavouritesModule(Path.of("favourites.json"), dataSource);
 
     FavouritesPanel favouritesPanel = new FavouritesPanel(
         favourites.getLoadController(),
@@ -67,14 +57,8 @@ public final class AppBuilder {
     HistoryViewModel historyViewModel = new HistoryViewModel();
     HistoryPresenter historyPresenter = new HistoryPresenter(historyViewModel);
     HistoryInteractor historyInteractor = new HistoryInteractor(dataSource, historyPresenter);
-    HistoryView historyView;
-
-    CompareViewModel compareViewModel = new CompareViewModel();
-    ComparePresenter comparePresenter = new ComparePresenter(compareViewModel);
-    CompareInteractor compareInteractor = new CompareInteractor(
-        new BuildingEvaluationRepository(), comparePresenter);
-    CompareController compareController = new CompareController(compareInteractor);
-    CompareView compareView = new CompareView(compareController, compareViewModel);
+    HistoryView historyView =
+        new HistoryView(new HistoryController(historyInteractor), historyViewModel);
 
     MainFrame frame = new MainFrame();
     historyView = new HistoryView(
@@ -89,14 +73,24 @@ public final class AppBuilder {
       historyView.showBuilding(rsn);
       frame.showCard("history");
     };
-    openOnDoubleClick(searchView, openHistory);
+    SearchView searchView = new SearchView(
+        controller,
+        viewModel,
+        favourites.getSaveController(),
+        favourites.getSaveViewModel(),
+        openHistory);
+    HomeView homeView = new HomeView(frame::showCard, query -> {
+      frame.showCard("search");
+      searchView.search(query);
+    });
     openOnDoubleClick(favouritesPanel, openHistory);
+    frame.addCard("home", "Home", homeView);
     frame.addCard("search", "Search", searchView);
     frame.addCard("favourites", "Favourites", favouritesPanel);
     frame.addCard("history", "Building history", historyView);
-    frame.addCard("compare", "Compare buildings", compareView);
     frame.showCard("search");
     frame.setVisible(true);
+    frame.showCard("home");
     return frame;
   }
 
@@ -115,7 +109,7 @@ public final class AppBuilder {
     table.addMouseListener(new MouseAdapter() {
       @Override
       public void mouseClicked(MouseEvent event) {
-        int viewRow = table.getSelectedRow();
+        int viewRow = table.rowAtPoint(event.getPoint());
         if (event.getClickCount() == 2 && viewRow >= 0) {
           int modelRow = table.convertRowIndexToModel(viewRow);
           onOpen.accept(String.valueOf(table.getModel().getValueAt(modelRow, 0)));
@@ -137,13 +131,5 @@ public final class AppBuilder {
       }
     }
     return null;
-  }
-
-  private static void applySystemLookAndFeel() {
-    try {
-      UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-    } catch (ReflectiveOperationException | UnsupportedLookAndFeelException ex) {
-      System.err.println("Using the default look and feel: " + ex.getMessage());
-    }
   }
 }
