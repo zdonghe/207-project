@@ -101,6 +101,17 @@ class HistoryInteractorTest {
   }
 
   @Test
+  void saysTheSampleIsOfflineWhenTheBuildingIsNotInTheCachedData() {
+    dataSource.fromCache = true;
+
+    interactor.execute(new HistoryInputData("999"));
+
+    assertEquals(
+        List.of("No building found with ID 999." + HistoryInteractor.OFFLINE_SUFFIX),
+        presenter.errors);
+  }
+
+  @Test
   void cacheStatusIsPassedAlong() {
     dataSource.add(building("100"));
     dataSource.fromCache = true;
@@ -269,6 +280,7 @@ class HistoryInteractorTest {
     assertEquals(3, deficiencies.size());
     assertEquals("Z Item", deficiencies.get(0).getName());
     assertEquals(Severity.HIGH, deficiencies.get(0).getSeverity());
+    assertEquals("", deficiencies.get(0).getDescription());
     assertEquals("A Item", deficiencies.get(1).getName());
     assertEquals("B Item", deficiencies.get(2).getName());
     assertEquals(Severity.MEDIUM, deficiencies.get(2).getSeverity());
@@ -291,13 +303,27 @@ class HistoryInteractorTest {
     assertEquals("Safety", categories.get(0).getCategory());
     assertEquals(2, categories.get(0).getItems().size());
     assertEquals("a", categories.get(0).getItems().get(0).getName());
-    assertEquals("a description", categories.get(0).getItems().get(0).getDescription());
     assertEquals("c", categories.get(0).getItems().get(1).getName());
     assertEquals("Common areas", categories.get(1).getCategory());
     assertEquals(HistoryInteractor.OTHER_CATEGORY, categories.get(2).getCategory());
     HistoryOutputData.ItemRow notApplicable = categories.get(2).getItems().get(0);
     assertNull(notApplicable.getScore());
     assertEquals(Severity.UNKNOWN, notApplicable.getSeverity());
+  }
+
+  @Test
+  void itemDescriptionsAreCarriedThrough() {
+    Building building = building("100");
+    building.addEvaluation(evaluation("100", 2024, LocalDate.of(2024, 5, 1), 50,
+        new EvaluationItem("a", "Safety", 0, 1.0, "a description")));
+    dataSource.add(building);
+
+    interactor.execute(new HistoryInputData("100"));
+
+    assertEquals("a description",
+        presenter.success.getDeficiencies().get(0).getDescription());
+    assertEquals("a description",
+        presenter.success.getCategories().get(0).getItems().get(0).getDescription());
   }
 
   @Test
@@ -382,7 +408,7 @@ class HistoryInteractorTest {
   }
 
   private static EvaluationItem item(String name, String category, Integer score) {
-    return new EvaluationItem(name, category, score, 1.0, name + " description");
+    return new EvaluationItem(name, category, score, 1.0, "");
   }
 
   private static Evaluation evaluation(

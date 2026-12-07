@@ -30,6 +30,10 @@ public final class HistoryInteractor implements HistoryInputBoundary {
   public static final String DATA_UNAVAILABLE_MESSAGE =
       "Could not load building data. Check the local cache or try again.";
 
+  /** Added to the not-found message when only the offline sample was searched. */
+  public static final String OFFLINE_SUFFIX =
+      " Live building data is unavailable; only the bundled sample buildings are available.";
+
   /** Category label used for items that have no category. */
   public static final String OTHER_CATEGORY = "Other";
 
@@ -71,7 +75,8 @@ public final class HistoryInteractor implements HistoryInputBoundary {
         .filter(candidate -> candidate.getRsn().equalsIgnoreCase(rsn))
         .findFirst();
     if (building.isEmpty()) {
-      presenter.presentError("No building found with ID " + rsn + ".");
+      String message = "No building found with ID " + rsn + ".";
+      presenter.presentError(searchResult.isFromCache() ? message + OFFLINE_SUFFIX : message);
       return;
     }
     presenter.present(buildOutput(building.get(), searchResult.isFromCache()));

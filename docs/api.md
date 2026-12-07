@@ -17,6 +17,7 @@ City of Toronto Open Data CKAN API.
   - 3,611 records
   - Datastore resource last modified 2026-07-05
   - Dataset last refreshed 2026-11-24
+- Bundled registration snapshot: `/data/balliol-registrations.json`, the 10 BALLIOL registration records used when the live registration request fails.
 
 Both resources were queried successfully on 2026-12-06.
 
@@ -65,7 +66,7 @@ If the response is truncated because the datastore total is larger than the requ
 
 ## Registration endpoint
 
-`CkanRegistrationClient` uses `datastore_search` on the registration resource. The history use case calls it when the evaluation data does not contain a management company. The client filters by exact RSN and reads `PROP_MANAGEMENT_COMPANY_NAME`.
+`CkanRegistrationClient` uses `datastore_search` on the registration resource. The history use case calls it when the evaluation data does not contain a management company. The client filters by exact RSN and reads `PROP_MANAGEMENT_COMPANY_NAME`. If the live request fails with an `IOException`, it reads `/data/balliol-registrations.json` instead.
 
 Actual request shape:
 
@@ -98,7 +99,8 @@ Field mapping:
 Behaviour:
 
 - The registration lookup runs only when the evaluation record does not already have a management company.
-- If the registration request fails, the history still loads. The company is shown as not recorded.
+- If the live registration request fails with an `IOException`, the client reads the bundled BALLIOL registration snapshot.
+- If the RSN is not in the snapshot, or the snapshot cannot be read, the history still loads and the company is shown as not recorded.
 - The client does not write to the registration dataset.
 - The request limit is 5 records because RSN is expected to identify one building.
 
@@ -109,10 +111,11 @@ Behaviour:
 ## Data handling and cache
 
 - The evaluation API response is read-only.
-- The bundled cache contains 10 BALLIOL buildings. It is a development and demo sample, not the full dataset.
-- The cache is used only when the live evaluation request fails.
-- The registration lookup is not cached; it is a small per-building request made on demand.
-- Offline history shows management company as not recorded because the registration lookup is live-only.
+- The bundled evaluation cache contains 10 BALLIOL buildings. It is a development and demo sample, not the full dataset.
+- The evaluation cache is used only when the live evaluation request fails.
+- The live registration lookup is not cached. On an `IOException`, the client falls back to the bundled BALLIOL registration snapshot.
+- Offline history shows the management company for nine of the ten bundled BALLIOL registration records. RSN `4153770` has no company on record; buildings outside the sample show not recorded.
+- If live evaluation search succeeds but the registration request uses the snapshot, the history screen does not show a separate snapshot notice.
 - The app does not persist live API responses.
 
 ## Verification
