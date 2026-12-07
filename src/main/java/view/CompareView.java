@@ -11,7 +11,9 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -37,10 +39,7 @@ public final class CompareView extends JPanel {
   private final JLabel firstBenchmarkLabel = new JLabel(" ");
   private final JLabel secondBenchmarkLabel = new JLabel(" ");
   private final DefaultTableModel tableModel = new DefaultTableModel(
-      new Object[] {"Building 1 year", "Building 2 year",
-          "Building 1 current", "Building 2 current", "Current difference",
-          "Building 1 proactive", "Building 2 proactive", "Proactive difference",
-          "Building 1 reactive", "Building 2 reactive", "Reactive difference"}, 0) {
+          new Object[] {"Metric", "Building 1", "Building 2"}, 0) {
     @Override
     public boolean isCellEditable(int row, int column) {
       return false;
@@ -64,11 +63,13 @@ public final class CompareView extends JPanel {
     table.setFillsViewportHeight(true);
     table.setRowHeight(24);
     table.getTableHeader().setReorderingAllowed(false);
+    table.setPreferredScrollableViewportSize(new Dimension(600, 200));
+    table.getColumnModel().getColumn(0).setPreferredWidth(160);
 
     JPanel details = new JPanel();
     details.setLayout(new javax.swing.BoxLayout(details, javax.swing.BoxLayout.Y_AXIS));
     for (JLabel label : List.of(firstBuildingLabel, secondBuildingLabel,
-        firstBenchmarkLabel, secondBenchmarkLabel, summaryLabel)) {
+            firstBenchmarkLabel, secondBenchmarkLabel, summaryLabel)) {
       label.setAlignmentX(LEFT_ALIGNMENT);
       label.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
       details.add(label);
@@ -147,33 +148,44 @@ public final class CompareView extends JPanel {
     summaryLabel.setText("Summary: " + output.getSummary());
 
     tableModel.setRowCount(0);
-    for (EvaluationComparisonRow row : output.getEvaluationRows()) {
-      tableModel.addRow(new Object[] {
-          display(row.getFirstYear()), display(row.getSecondYear()),
-          displayScore(row.getFirstCurrentScore()), displayScore(row.getSecondCurrentScore()),
-          display(row.getCurrentScoreDifference()),
-          displayScore(row.getFirstProactiveScore()), displayScore(row.getSecondProactiveScore()),
-          display(row.getProactiveScoreDifference()),
-          displayScore(row.getFirstReactiveScore()), displayScore(row.getSecondReactiveScore()),
-          display(row.getReactiveScoreDifference())
-      });
+    List<EvaluationComparisonRow> rows = output.getEvaluationRows();
+    for (int i = 0; i < rows.size(); i++) {
+      EvaluationComparisonRow row = rows.get(i);
+      if (i > 0) {
+        addMetricRow("", "", ""); // spacer between evaluation pairs
+      }
+      addMetricRow("Evaluation year",
+              display(row.getFirstYear()), display(row.getSecondYear()));
+      addMetricRow("Current score",
+              displayScore(row.getFirstCurrentScore()), displayScore(row.getSecondCurrentScore()));
+      addMetricRow("Proactive score",
+              displayScore(row.getFirstProactiveScore()), displayScore(row.getSecondProactiveScore()));
+      addMetricRow("Reactive score",
+              displayScore(row.getFirstReactiveScore()), displayScore(row.getSecondReactiveScore()));
+      addMetricRow("Current difference", display(row.getCurrentScoreDifference()), "");
+      addMetricRow("Proactive difference", display(row.getProactiveScoreDifference()), "");
+      addMetricRow("Reactive difference", display(row.getReactiveScoreDifference()), "");
     }
-    chart.setRows(output.getEvaluationRows());
+    chart.setRows(rows);
     if (output.isYearMismatch()) {
       statusLabel.setText(statusLabel.getText()
-          + " WARNING: the buildings have no overlapping evaluation years.");
+              + " WARNING: the buildings have no overlapping evaluation years.");
     }
+  }
+
+  private void addMetricRow(String metric, String first, String second) {
+    tableModel.addRow(new Object[] {metric, first, second});
   }
 
   private static String buildingDescription(String label, CompareBuildingData building) {
     if (!building.hasEvaluationData()) {
       return label + ": " + building.getAddress() + " (RSN " + building.getRsn()
-          + ") — INSUFFICIENT DATA: no evaluation history is available.";
+              + ") — INSUFFICIENT DATA: no evaluation history is available.";
     }
     return label + ": " + building.getAddress() + " (RSN " + building.getRsn()
-        + "), latest evaluation " + display(building.getLatestYear()) + ", score "
-        + displayScore(building.getLatestCurrentScore()) + ", "
-        + building.getEvaluationCount() + " evaluation(s).";
+            + "), latest evaluation " + display(building.getLatestYear()) + ", score "
+            + displayScore(building.getLatestCurrentScore()) + ", "
+            + building.getEvaluationCount() + " evaluation(s).";
   }
 
   private static String benchmarkDescription(String label, WardBenchmarkData benchmark) {
@@ -182,9 +194,9 @@ public final class CompareView extends JPanel {
       return label + " ward benchmark: Not available. " + reason;
     }
     return label + " ward benchmark (ward " + benchmark.getWard() + "): average "
-        + String.format("%.1f", benchmark.getAverageCurrentScore()) + "/100 across "
-        + benchmark.getPeerBuildingCount() + " peer buildings; building is "
-        + formatDifference(benchmark.getDifferenceFromAverage()) + " the average.";
+            + String.format("%.1f", benchmark.getAverageCurrentScore()) + "/100 across "
+            + benchmark.getPeerBuildingCount() + " peer buildings; building is "
+            + formatDifference(benchmark.getDifferenceFromAverage()) + " the average.";
   }
 
   private static String formatDifference(Double difference) {
@@ -241,12 +253,26 @@ public final class CompareView extends JPanel {
           g.drawString(String.valueOf(score), 12, y + 5);
           g.drawLine(left - 3, y, right, y);
         }
-        if (rows.isEmpty()) {
+        List<int[]> firstPoints = points(true);
+        List<int[]> secondPoints = points(false);
+        if (firstPoints.isEmpty() && secondPoints.isEmpty()) {
           g.drawString("No paired scores are available to chart.", left + 12, top + 24);
           return;
         }
-        drawSeries(g, left, right, top, bottom, true);
-        drawSeries(g, left, right, top, bottom, false);
+        int minYear = Integer.MAX_VALUE;
+        int maxYear = Integer.MIN_VALUE;
+        for (List<int[]> series : List.of(firstPoints, secondPoints)) {
+          for (int[] point : series) {
+            minYear = Math.min(minYear, point[0]);
+            maxYear = Math.max(maxYear, point[0]);
+          }
+        }
+        g.setColor(Color.GRAY);
+        drawYearLabels(g, left, right, bottom, minYear, maxYear, firstPoints, secondPoints);
+        drawSeries(g, firstPoints, new Color(35, 105, 190),
+                left, right, top, bottom, minYear, maxYear);
+        drawSeries(g, secondPoints, new Color(190, 95, 35),
+                left, right, top, bottom, minYear, maxYear);
         g.setColor(new Color(35, 105, 190));
         g.drawString("Building 1", left + 8, getHeight() - 12);
         g.setColor(new Color(190, 95, 35));
@@ -256,28 +282,60 @@ public final class CompareView extends JPanel {
       }
     }
 
-    private void drawSeries(
-        Graphics2D g, int left, int right, int top, int bottom, boolean first) {
-      g.setColor(first ? new Color(35, 105, 190) : new Color(190, 95, 35));
+    /** Returns {year, score} pairs for one building, sorted by year. */
+    private List<int[]> points(boolean first) {
+      List<int[]> result = new ArrayList<>();
+      for (EvaluationComparisonRow row : rows) {
+        Integer year = first ? row.getFirstYear() : row.getSecondYear();
+        Integer score = first ? row.getFirstCurrentScore() : row.getSecondCurrentScore();
+        if (year != null && score != null) {
+          result.add(new int[] {year, score});
+        }
+      }
+      result.sort(Comparator.comparingInt(point -> point[0]));
+      return result;
+    }
+
+    /** Maps a year onto the shared horizontal axis so both buildings use the same scale. */
+    private static int xFor(int year, int left, int right, int minYear, int maxYear) {
+      if (minYear == maxYear) {
+        return (left + right) / 2;
+      }
+      return left + (right - left) * (year - minYear) / (maxYear - minYear);
+    }
+
+    private void drawYearLabels(Graphics2D g, int left, int right, int bottom,
+                                int minYear, int maxYear, List<int[]> firstPoints, List<int[]> secondPoints) {
+      TreeSet<Integer> years = new TreeSet<>();
+      for (List<int[]> series : List.of(firstPoints, secondPoints)) {
+        for (int[] point : series) {
+          years.add(point[0]);
+        }
+      }
+      int lastLabelX = -1000;
+      for (int year : years) {
+        int x = xFor(year, left, right, minYear, maxYear);
+        if (x - lastLabelX < 36) {
+          continue; // skip labels that would overlap
+        }
+        g.drawLine(x, bottom, x, bottom + 4);
+        g.drawString(String.valueOf(year), x - 14, bottom + 18);
+        lastLabelX = x;
+      }
+    }
+
+    private void drawSeries(Graphics2D g, List<int[]> series, Color color,
+                            int left, int right, int top, int bottom, int minYear, int maxYear) {
+      g.setColor(color);
       int previousX = -1;
       int previousY = -1;
-      for (int i = 0; i < rows.size(); i++) {
-        EvaluationComparisonRow row = rows.get(i);
-        Integer score = first ? row.getFirstCurrentScore() : row.getSecondCurrentScore();
-        if (score == null) {
-          previousX = -1;
-          previousY = -1;
-          continue;
-        }
-        int x = rows.size() == 1 ? (left + right) / 2
-            : left + (right - left) * i / (rows.size() - 1);
-        int y = bottom - (bottom - top) * Math.max(0, Math.min(100, score)) / 100;
+      for (int[] point : series) {
+        int x = xFor(point[0], left, right, minYear, maxYear);
+        int y = bottom - (bottom - top) * Math.max(0, Math.min(100, point[1])) / 100;
         if (previousX >= 0) {
           g.drawLine(previousX, previousY, x, y);
         }
         g.fillOval(x - 4, y - 4, 8, 8);
-        String year = display(first ? row.getFirstYear() : row.getSecondYear());
-        g.drawString(year, x - 14, bottom + 18);
         previousX = x;
         previousY = y;
       }
