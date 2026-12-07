@@ -9,6 +9,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import use_case.search.BuildingDataAccessException;
@@ -124,9 +125,46 @@ class CkanRegistrationClientTest {
             },
             CkanRegistrationClient.SNAPSHOT_RESOURCE));
 
-    assertEquals(Optional.of("SHIPLAKE PROPERTIES LTD."),
-        offline.findManagementCompany("4244920"));
+    Map<String, String> expected = Map.of(
+        "4153757", "AMELIN PROPERTY MANAGEMENT",
+        "4153758", "PARK PROPERTY MANAGEMENT INC.",
+        "4153759", "PARK PROPERTY MANAGEMENT INC.",
+        "4153762", "GREENROCK PROPERTY MANAGEMENT LIMITED",
+        "4153763", "AMELIN PROPERTY MANAGEMENT",
+        "4153764", "IMPERRA GENERAL MANAGMENT",
+        "4153772", "GREENWIN CORP.",
+        "4244920", "SHIPLAKE PROPERTIES LTD.",
+        "5359223", "BRUSHSTONE PROPERTIES LTD");
+
+    for (Map.Entry<String, String> entry : expected.entrySet()) {
+      assertEquals(Optional.of(entry.getValue()),
+          offline.findManagementCompany(entry.getKey()));
+    }
     assertEquals(Optional.empty(), offline.findManagementCompany("4153770"));
+  }
+
+  @Test
+  void malformedSnapshotBecomesDataAccessError() {
+    CkanRegistrationClient offline = new CkanRegistrationClient(
+        ENDPOINT,
+        CkanRegistrationClient.withSnapshotFallback(
+            uri -> {
+              throw new IOException("offline");
+            },
+            "/data/malformed.json"));
+
+    assertFails(() -> offline.findManagementCompany("4153770"));
+  }
+
+  @Test
+  void malformedLiveResponseDoesNotFallBackToSnapshot() {
+    CkanRegistrationClient client = new CkanRegistrationClient(
+        ENDPOINT,
+        CkanRegistrationClient.withSnapshotFallback(
+            uri -> "not json",
+            CkanRegistrationClient.SNAPSHOT_RESOURCE));
+
+    assertFails(() -> client.findManagementCompany("4244920"));
   }
 
   private CkanRegistrationClient client(String body) {

@@ -114,7 +114,8 @@ Behaviour:
 - The bundled evaluation cache contains 10 BALLIOL buildings. It is a development and demo sample, not the full dataset.
 - The evaluation cache is used only when the live evaluation request fails.
 - The live registration lookup is not cached. On an `IOException`, the client falls back to the bundled BALLIOL registration snapshot.
-- Offline history shows the management company for the bundled BALLIOL registration sample. Buildings outside the sample show not recorded.
+- Offline history shows the management company for nine of the ten bundled BALLIOL registration records. RSN `4153770` has no company on record; buildings outside the sample show not recorded.
+- If live evaluation search succeeds but the registration request uses the snapshot, the history screen does not show a separate snapshot notice.
 - The app does not persist live API responses.
 
 ## Verification

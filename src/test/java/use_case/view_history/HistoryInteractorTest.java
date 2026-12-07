@@ -312,6 +312,21 @@ class HistoryInteractorTest {
   }
 
   @Test
+  void itemDescriptionsAreCarriedThrough() {
+    Building building = building("100");
+    building.addEvaluation(evaluation("100", 2024, LocalDate.of(2024, 5, 1), 50,
+        new EvaluationItem("a", "Safety", 0, 1.0, "a description")));
+    dataSource.add(building);
+
+    interactor.execute(new HistoryInputData("100"));
+
+    assertEquals("a description",
+        presenter.success.getDeficiencies().get(0).getDescription());
+    assertEquals("a description",
+        presenter.success.getCategories().get(0).getItems().get(0).getDescription());
+  }
+
+  @Test
   void historyRowsCarryScoresDatesAndDeficiencyCounts() {
     Building building = building("100");
     building.addEvaluation(new Evaluation("100", 2024, null, 70, 40, 30, List.of(
