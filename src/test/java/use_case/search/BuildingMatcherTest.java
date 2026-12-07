@@ -41,11 +41,32 @@ class BuildingMatcherTest {
   }
 
   @Test
-  void nullAndBlankQueriesDoNotMatch() {
+  void punctuationOnlyQueryDoesNotMatch() {
+    assertFalse(BuildingMatcher.matches(building(), "!!!"));
+  }
+
+  @Test
+  void nullAndBlankInputsDoNotMatch() {
     assertFalse(BuildingMatcher.matches(null, "BALLIOL"));
     assertFalse(BuildingMatcher.matches(building(), null));
     assertFalse(BuildingMatcher.matches(building(), "   "));
     assertEquals("", BuildingMatcher.normalize(null));
+  }
+
+  @Test
+  void normalizedAddressVariantsMatch() {
+    assertTrue(BuildingMatcher.matches(building(), "44 Balliol Street"));
+    assertTrue(BuildingMatcher.matches(building(), "44 Balliol St Unit 5"));
+    assertTrue(BuildingMatcher.matches(building(), "44 Balliol St Apt. 5"));
+  }
+
+  @Test
+  void fullDirectionMatchesAbbreviatedAddress() {
+    Building building = new Building(
+        "1", "123 MAIN ST N", "12", "Toronto-St. Paul's", 1960, 10, 100, "PRIVATE",
+        "", 43.7, -79.4);
+
+    assertTrue(BuildingMatcher.matches(building, "123 Main St North"));
   }
 
   @Test
@@ -56,11 +77,30 @@ class BuildingMatcherTest {
   }
 
   @Test
+  void ckanQueryRemovesUnitsAndTrailingAddressTerms() {
+    assertEquals("44 Balliol", BuildingMatcher.ckanQuery("44 Balliol Street"));
+    assertEquals("44 Balliol", BuildingMatcher.ckanQuery("44 Balliol St."));
+    assertEquals("44 Balliol", BuildingMatcher.ckanQuery("44 Balliol St Unit 5"));
+    assertEquals("44 Balliol", BuildingMatcher.ckanQuery("44 Balliol St Apt. 5"));
+    assertEquals("44 Balliol", BuildingMatcher.ckanQuery("44 Balliol St #5"));
+    assertEquals("123 Main", BuildingMatcher.ckanQuery("123 Main St North"));
+    assertEquals("123 Main", BuildingMatcher.ckanQuery("123 Main St N"));
+  }
+
+  @Test
+  void ckanQueryFallsBackWhenQueryBecomesEmpty() {
+    assertEquals("", BuildingMatcher.ckanQuery(null));
+    assertEquals("", BuildingMatcher.ckanQuery("   "));
+    assertEquals("Unit 5", BuildingMatcher.ckanQuery("Unit 5"));
+  }
+
+  @Test
   void rankPlacesExactRsnAndAddressFirst() {
     assertEquals(0, BuildingMatcher.rank(result("4153770", "44 BALLIOL ST"), "4153770"));
     assertEquals(1, BuildingMatcher.rank(result("1", "44 BALLIOL ST"), "44 BALLIOL ST."));
     assertEquals(2, BuildingMatcher.rank(result("1", "44 BALLIOL ST"), "44"));
     assertEquals(4, BuildingMatcher.rank(result("1", "44 BALLIOL ST"), "Ward 12"));
+    assertEquals(5, BuildingMatcher.rank(result("1", "44 BALLIOL ST"), "!!!"));
   }
 
   private static Building building() {

@@ -1,0 +1,55 @@
+@startuml
+skinparam classAttributeIconSize 0
+title Query normalization pipeline
+
+interface NormalizationHandler {
+  + setNext(next : NormalizationHandler) : void
+  + handle(value : String) : String
+}
+
+abstract class AbstractNormalizationHandler {
+  - next : NormalizationHandler
+  + setNext(next : NormalizationHandler) : void
+  + handle(value : String) : String
+  # normalize(value : String) : String
+}
+
+class TrimCaseHandler
+class AccentHandler
+class UnitHandler
+class PunctuationHandler
+class StreetTypeHandler
+class DirectionHandler
+class WhitespaceHandler
+
+class SearchTextNormalizer {
+  - first : NormalizationHandler
+  + normalize(value : String) : String
+}
+
+class BuildingMatcher {
+  + normalize(value : String) : String
+}
+
+NormalizationHandler <|.. AbstractNormalizationHandler
+AbstractNormalizationHandler <|-- TrimCaseHandler
+AbstractNormalizationHandler <|-- AccentHandler
+AbstractNormalizationHandler <|-- UnitHandler
+AbstractNormalizationHandler <|-- PunctuationHandler
+AbstractNormalizationHandler <|-- StreetTypeHandler
+AbstractNormalizationHandler <|-- DirectionHandler
+AbstractNormalizationHandler <|-- WhitespaceHandler
+AbstractNormalizationHandler --> NormalizationHandler : next
+SearchTextNormalizer --> NormalizationHandler : first
+BuildingMatcher --> SearchTextNormalizer
+
+note right of SearchTextNormalizer
+  Builds the ordered filter pipeline.
+  All filters run; no short-circuit.
+end note
+
+note bottom of AbstractNormalizationHandler
+  Order: trim/case -> accents -> units -> punctuation
+  -> street types -> directions -> whitespace
+end note
+@enduml

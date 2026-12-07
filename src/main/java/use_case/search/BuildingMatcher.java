@@ -1,10 +1,23 @@
 package use_case.search;
 
 import entity.Building;
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.Set;
+import use_case.search.normalization.SearchTextNormalizer;
 
 /** Matches and ranks buildings against a search query. */
 public final class BuildingMatcher {
+  private static final SearchTextNormalizer NORMALIZER = new SearchTextNormalizer();
+  private static final Set<String> STREET_TYPES = Set.of(
+      "ST", "STREET", "AVE", "AVENUE", "RD", "ROAD", "BLVD", "BOULEVARD",
+      "CRES", "CRESCENT", "DR", "DRIVE", "LN", "LANE", "PL", "PLACE",
+      "SQ", "SQUARE", "TER", "TERRACE", "PKWY", "PARKWAY", "CT", "COURT",
+      "HWY", "HIGHWAY");
+  private static final Set<String> DIRECTIONS = Set.of(
+      "N", "NORTH", "S", "SOUTH", "E", "EAST", "W", "WEST",
+      "NE", "NORTHEAST", "NW", "NORTHWEST", "SE", "SOUTHEAST", "SW", "SOUTHWEST");
+
   private BuildingMatcher() {
   }
 
@@ -27,6 +40,9 @@ public final class BuildingMatcher {
       return true;
     }
     String key = normalize(raw);
+    if (key.isBlank()) {
+      return false;
+    }
     String wardKey = normalizeWard(key);
     String address = normalize(building.getAddress());
     String wardName = normalize(building.getWardName());
@@ -38,19 +54,39 @@ public final class BuildingMatcher {
   }
 
   /**
-   * Returns the text to send to CKAN. A leading {@code Ward} is removed so a
-   * ward-number query reaches the datastore.
+   * Returns a recall-oriented text to send to CKAN. A leading {@code Ward} is
+   * removed, along with unit designators and trailing street-type or direction
+   * terms, so the datastore can return candidate records for local filtering.
    *
    * @param query the user query
    * @return the CKAN query text
    */
   public static String ckanQuery(String query) {
     String raw = query == null ? "" : query.trim();
-    if (normalize(raw).startsWith("WARD ")) {
-      String stripped = raw.replaceFirst("(?i)^ward\\s+", "").trim();
-      return stripped.isBlank() ? raw : stripped;
+    if (raw.isBlank()) {
+      return raw;
     }
-    return raw;
+
+    String withoutWard = raw.replaceFirst("(?i)^ward\\s+", "").trim();
+    String withoutUnits = withoutWard
+        .replaceAll("(?i)\\b(?:UNIT|APT|APARTMENT|SUITE)\\.?\\s*#?\\s*[A-Z0-9-]+", " ")
+        .replaceAll("(?i)\\bSTE\\.?\\s*#?\\s*[0-9][A-Z0-9-]*", " ")
+        .replaceAll("#\\s*[A-Z0-9-]+", " ")
+        .replaceAll("\\s+", " ")
+        .trim();
+    if (withoutUnits.isBlank()) {
+      return raw;
+    }
+
+    String[] tokens = withoutUnits.split(" ");
+    int end = tokens.length;
+    while (end > 0 && isTrailingQueryToken(tokens[end - 1])) {
+      end--;
+    }
+    if (end == 0 || end == tokens.length) {
+      return withoutUnits;
+    }
+    return String.join(" ", Arrays.copyOf(tokens, end));
   }
 
   /**
@@ -66,6 +102,9 @@ public final class BuildingMatcher {
       return 0;
     }
     final String key = normalize(raw);
+    if (key.isBlank()) {
+      return 5;
+    }
     final String wardKey = normalizeWard(key);
     final String address = normalize(result.getAddress());
     final String ward = normalize(result.getWard());
@@ -89,20 +128,13 @@ public final class BuildingMatcher {
   }
 
   /**
-   * Normalizes text for matching by removing punctuation and collapsing spaces.
+   * Normalizes text for matching through the normalization pipeline.
    *
    * @param value the text to normalize
    * @return the normalized text
    */
   public static String normalize(String value) {
-    if (value == null) {
-      return "";
-    }
-    String normalized = value.toUpperCase(Locale.ROOT)
-        .replace("'", "")
-        .replace("’", "")
-        .replaceAll("[^A-Z0-9 ]", " ");
-    return normalized.replaceAll("\\s+", " ").trim();
+    return NORMALIZER.normalize(value);
   }
 
   private static String normalizeWard(String normalizedQuery) {
@@ -110,5 +142,10 @@ public final class BuildingMatcher {
       return normalizedQuery.substring(5).trim();
     }
     return normalizedQuery;
+  }
+
+  private static boolean isTrailingQueryToken(String token) {
+    String key = token.replaceAll("[.,]+$", "").toUpperCase(Locale.ROOT);
+    return STREET_TYPES.contains(key) || DIRECTIONS.contains(key);
   }
 }
