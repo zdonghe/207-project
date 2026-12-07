@@ -7,14 +7,18 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutionException;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -29,7 +33,7 @@ import use_case.compare.EvaluationComparisonRow;
 import use_case.compare.WardBenchmarkData;
 
 /** Displays the comparison of two buildings without owning comparison business rules. */
-public final class CompareView extends JPanel {
+public final class CompareView extends JPanel implements Screen {
   private final CompareController controller;
   private final JLabel statusLabel = new JLabel("Select two buildings from Building history.");
   private final JLabel titleLabel = new JLabel("Building comparison");
@@ -50,36 +54,59 @@ public final class CompareView extends JPanel {
   /** Creates the comparison screen and subscribes it to comparison state updates. */
   public CompareView(CompareController controller, CompareViewModel viewModel) {
     this.controller = controller;
-    setLayout(new BorderLayout(10, 10));
-    setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+    setLayout(new BorderLayout(0, 14));
+    setBackground(UiTheme.BACKGROUND);
+    setBorder(BorderFactory.createEmptyBorder(
+            UiTheme.PAGE_PADDING, UiTheme.PAGE_PADDING,
+            UiTheme.PAGE_PADDING, UiTheme.PAGE_PADDING));
 
-    titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 20f));
-    JPanel header = new JPanel(new BorderLayout());
+    titleLabel.setFont(UiTheme.font(Font.BOLD, 24));
+    titleLabel.setForeground(UiTheme.TEXT);
+    statusLabel.setFont(UiTheme.font(Font.PLAIN, 13));
+    statusLabel.setForeground(UiTheme.MUTED);
+    JPanel header = new JPanel(new BorderLayout(0, 6));
+    header.setOpaque(false);
     header.add(titleLabel, BorderLayout.NORTH);
     header.add(statusLabel, BorderLayout.CENTER);
     add(header, BorderLayout.NORTH);
 
     JTable table = new JTable(tableModel);
+    UiTheme.styleTable(table);
     table.setFillsViewportHeight(true);
-    table.setRowHeight(24);
-    table.getTableHeader().setReorderingAllowed(false);
-    table.setPreferredScrollableViewportSize(new Dimension(600, 200));
-    table.getColumnModel().getColumn(0).setPreferredWidth(160);
+    UiTheme.sizeColumns(table, 200, 180, 180);
+    JScrollPane tableScroll = new JScrollPane(table);
+    tableScroll.setPreferredSize(new Dimension(600, 210));
+    tableScroll.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER));
 
-    JPanel details = new JPanel();
-    details.setLayout(new javax.swing.BoxLayout(details, javax.swing.BoxLayout.Y_AXIS));
+    JPanel details = UiTheme.card(new BorderLayout());
+    JPanel detailLines = new JPanel();
+    detailLines.setOpaque(false);
+    detailLines.setLayout(new BoxLayout(detailLines, BoxLayout.Y_AXIS));
     for (JLabel label : List.of(firstBuildingLabel, secondBuildingLabel,
             firstBenchmarkLabel, secondBenchmarkLabel, summaryLabel)) {
       label.setAlignmentX(LEFT_ALIGNMENT);
+      label.setFont(UiTheme.font(Font.PLAIN, 13));
+      label.setForeground(UiTheme.TEXT);
       label.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
-      details.add(label);
+      detailLines.add(label);
     }
+    summaryLabel.setFont(UiTheme.font(Font.BOLD, 14));
+    details.add(detailLines, BorderLayout.CENTER);
 
-    JPanel body = new JPanel(new BorderLayout(8, 8));
-    body.add(new JScrollPane(table), BorderLayout.NORTH);
-    body.add(chart, BorderLayout.CENTER);
-    body.add(details, BorderLayout.SOUTH);
-    add(body, BorderLayout.CENTER);
+    JPanel body = new JPanel();
+    body.setOpaque(false);
+    body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
+    body.add(tableScroll);
+    body.add(Box.createVerticalStrut(12));
+    body.add(chart);
+    body.add(Box.createVerticalStrut(12));
+    body.add(details);
+    JScrollPane bodyScroll = new JScrollPane(body);
+    bodyScroll.setBorder(null);
+    bodyScroll.setOpaque(false);
+    bodyScroll.getViewport().setOpaque(false);
+    bodyScroll.getVerticalScrollBar().setUnitIncrement(16);
+    add(bodyScroll, BorderLayout.CENTER);
 
     viewModel.addPropertyChangeListener(event -> {
       if (CompareViewModel.STATE_PROPERTY.equals(event.getPropertyName())) {
@@ -159,11 +186,9 @@ public final class CompareView extends JPanel {
       addMetricRow("Current score",
               displayScore(row.getFirstCurrentScore()), displayScore(row.getSecondCurrentScore()));
       addMetricRow("Proactive score",
-              displayScore(row.getFirstProactiveScore()),
-              displayScore(row.getSecondProactiveScore()));
+              displayScore(row.getFirstProactiveScore()), displayScore(row.getSecondProactiveScore()));
       addMetricRow("Reactive score",
-              displayScore(row.getFirstReactiveScore()),
-              displayScore(row.getSecondReactiveScore()));
+              displayScore(row.getFirstReactiveScore()), displayScore(row.getSecondReactiveScore()));
       addMetricRow("Current difference", display(row.getCurrentScoreDifference()), "");
       addMetricRow("Proactive difference", display(row.getProactiveScoreDifference()), "");
       addMetricRow("Reactive difference", display(row.getReactiveScoreDifference()), "");
@@ -222,8 +247,10 @@ public final class CompareView extends JPanel {
     return value == null ? "N/A" : value + "/100";
   }
 
-  /** Simple line chart for current scores across aligned evaluation rows. */
+  /** Line chart of current scores, plotted by evaluation year on a shared axis. */
   private static final class ScoreChart extends JPanel {
+    private static final Color FIRST_COLOR = new Color(35, 105, 190);
+    private static final Color SECOND_COLOR = new Color(190, 95, 35);
     private List<EvaluationComparisonRow> rows = List.of();
 
     private ScoreChart() {
@@ -243,24 +270,22 @@ public final class CompareView extends JPanel {
       Graphics2D g = (Graphics2D) graphics.create();
       try {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        int left = 48;
-        int right = getWidth() - 24;
-        int top = 24;
-        int bottom = getHeight() - 42;
-        g.setColor(Color.GRAY);
-        g.drawLine(left, top, left, bottom);
-        g.drawLine(left, bottom, right, bottom);
-        for (int score = 0; score <= 100; score += 20) {
-          int y = bottom - (bottom - top) * score / 100;
-          g.drawString(String.valueOf(score), 12, y + 5);
-          g.drawLine(left - 3, y, right, y);
-        }
+        Insets in = getInsets();
+        int left = in.left + 40;
+        int right = getWidth() - in.right - 24;
+        int top = in.top + 16;
+        int bottom = getHeight() - in.bottom - 42;
+
         List<int[]> firstPoints = points(true);
         List<int[]> secondPoints = points(false);
+
+        drawGrid(g, left, right, top, bottom);
         if (firstPoints.isEmpty() && secondPoints.isEmpty()) {
+          g.setColor(UiTheme.MUTED);
           g.drawString("No paired scores are available to chart.", left + 12, top + 24);
           return;
         }
+
         int minYear = Integer.MAX_VALUE;
         int maxYear = Integer.MIN_VALUE;
         for (List<int[]> series : List.of(firstPoints, secondPoints)) {
@@ -269,19 +294,35 @@ public final class CompareView extends JPanel {
             maxYear = Math.max(maxYear, point[0]);
           }
         }
-        g.setColor(Color.GRAY);
+
         drawYearLabels(g, left, right, bottom, minYear, maxYear, firstPoints, secondPoints);
-        drawSeries(g, firstPoints, new Color(35, 105, 190),
-                left, right, top, bottom, minYear, maxYear);
-        drawSeries(g, secondPoints, new Color(190, 95, 35),
-                left, right, top, bottom, minYear, maxYear);
-        g.setColor(new Color(35, 105, 190));
-        g.drawString("Building 1", left + 8, getHeight() - 12);
-        g.setColor(new Color(190, 95, 35));
-        g.drawString("Building 2", left + 100, getHeight() - 12);
+        drawSeries(g, firstPoints, FIRST_COLOR, left, right, top, bottom, minYear, maxYear);
+        drawSeries(g, secondPoints, SECOND_COLOR, left, right, top, bottom, minYear, maxYear);
+
+        int legendY = getHeight() - in.bottom - 8;
+        g.setColor(FIRST_COLOR);
+        g.drawString("Building 1", left, legendY);
+        g.setColor(SECOND_COLOR);
+        g.drawString("Building 2", left + 100, legendY);
       } finally {
         g.dispose();
       }
+    }
+
+    private void drawGrid(Graphics2D g, int left, int right, int top, int bottom) {
+      FontMetrics fm = g.getFontMetrics();
+      g.setColor(UiTheme.BORDER);
+      for (int score = 0; score <= 100; score += 20) {
+        int y = bottom - (bottom - top) * score / 100;
+        g.drawLine(left, y, right, y);
+        String label = String.valueOf(score);
+        g.setColor(UiTheme.MUTED);
+        g.drawString(label, left - 8 - fm.stringWidth(label), y + fm.getAscent() / 2 - 2);
+        g.setColor(UiTheme.BORDER);
+      }
+      g.setColor(UiTheme.MUTED);
+      g.drawLine(left, top, left, bottom);
+      g.drawLine(left, bottom, right, bottom);
     }
 
     /** Returns {year, score} pairs for one building, sorted by year. */
@@ -299,7 +340,7 @@ public final class CompareView extends JPanel {
     }
 
     /** Maps a year onto the shared horizontal axis so both buildings use the same scale. */
-    private static int xposFor(int year, int left, int right, int minYear, int maxYear) {
+    private static int xFor(int year, int left, int right, int minYear, int maxYear) {
       if (minYear == maxYear) {
         return (left + right) / 2;
       }
@@ -307,22 +348,24 @@ public final class CompareView extends JPanel {
     }
 
     private void drawYearLabels(Graphics2D g, int left, int right, int bottom,
-                                int minYear, int maxYear, List<int[]> firstPoints,
-                                List<int[]> secondPoints) {
+                                int minYear, int maxYear, List<int[]> firstPoints, List<int[]> secondPoints) {
+      FontMetrics fm = g.getFontMetrics();
       TreeSet<Integer> years = new TreeSet<>();
       for (List<int[]> series : List.of(firstPoints, secondPoints)) {
         for (int[] point : series) {
           years.add(point[0]);
         }
       }
-      int lastLabelX = -1000;
+      g.setColor(UiTheme.MUTED);
+      int lastLabelX = left - 1000; // sentinel far left of the axis, avoids integer overflow
       for (int year : years) {
-        int x = xposFor(year, left, right, minYear, maxYear);
-        if (x - lastLabelX < 36) {
+        int x = xFor(year, left, right, minYear, maxYear);
+        if (x - lastLabelX < 40) {
           continue; // skip labels that would overlap
         }
+        String label = String.valueOf(year);
         g.drawLine(x, bottom, x, bottom + 4);
-        g.drawString(String.valueOf(year), x - 14, bottom + 18);
+        g.drawString(label, x - fm.stringWidth(label) / 2, bottom + 18);
         lastLabelX = x;
       }
     }
@@ -333,7 +376,7 @@ public final class CompareView extends JPanel {
       int previousX = -1;
       int previousY = -1;
       for (int[] point : series) {
-        int x = xposFor(point[0], left, right, minYear, maxYear);
+        int x = xFor(point[0], left, right, minYear, maxYear);
         int y = bottom - (bottom - top) * Math.max(0, Math.min(100, point[1])) / 100;
         if (previousX >= 0) {
           g.drawLine(previousX, previousY, x, y);
@@ -343,5 +386,12 @@ public final class CompareView extends JPanel {
         previousY = y;
       }
     }
+  }
+
+  /** Refreshes the comparison screen when its navigation card becomes visible. */
+  @Override
+  public void onShown() {
+    revalidate();
+    repaint();
   }
 }
