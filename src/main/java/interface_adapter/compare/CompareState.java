@@ -23,6 +23,7 @@ public final class CompareState {
     return message;
   }
 
+  /**Returns whether the comparison resulted in an error. */
   public boolean hasError() {
     return error;
   }

@@ -60,6 +60,7 @@ public final class CompareBuildingData {
     return wardBenchmark;
   }
 
+  /** Returns if the building has evaluation data. */
   public boolean hasEvaluationData() {
     return evaluationCount > 0;
   }

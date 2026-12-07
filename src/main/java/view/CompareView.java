@@ -159,9 +159,11 @@ public final class CompareView extends JPanel {
       addMetricRow("Current score",
               displayScore(row.getFirstCurrentScore()), displayScore(row.getSecondCurrentScore()));
       addMetricRow("Proactive score",
-              displayScore(row.getFirstProactiveScore()), displayScore(row.getSecondProactiveScore()));
+              displayScore(row.getFirstProactiveScore()),
+              displayScore(row.getSecondProactiveScore()));
       addMetricRow("Reactive score",
-              displayScore(row.getFirstReactiveScore()), displayScore(row.getSecondReactiveScore()));
+              displayScore(row.getFirstReactiveScore()),
+              displayScore(row.getSecondReactiveScore()));
       addMetricRow("Current difference", display(row.getCurrentScoreDifference()), "");
       addMetricRow("Proactive difference", display(row.getProactiveScoreDifference()), "");
       addMetricRow("Reactive difference", display(row.getReactiveScoreDifference()), "");
@@ -297,7 +299,7 @@ public final class CompareView extends JPanel {
     }
 
     /** Maps a year onto the shared horizontal axis so both buildings use the same scale. */
-    private static int xFor(int year, int left, int right, int minYear, int maxYear) {
+    private static int xposFor(int year, int left, int right, int minYear, int maxYear) {
       if (minYear == maxYear) {
         return (left + right) / 2;
       }
@@ -305,7 +307,8 @@ public final class CompareView extends JPanel {
     }
 
     private void drawYearLabels(Graphics2D g, int left, int right, int bottom,
-                                int minYear, int maxYear, List<int[]> firstPoints, List<int[]> secondPoints) {
+                                int minYear, int maxYear, List<int[]> firstPoints,
+                                List<int[]> secondPoints) {
       TreeSet<Integer> years = new TreeSet<>();
       for (List<int[]> series : List.of(firstPoints, secondPoints)) {
         for (int[] point : series) {
@@ -314,7 +317,7 @@ public final class CompareView extends JPanel {
       }
       int lastLabelX = -1000;
       for (int year : years) {
-        int x = xFor(year, left, right, minYear, maxYear);
+        int x = xposFor(year, left, right, minYear, maxYear);
         if (x - lastLabelX < 36) {
           continue; // skip labels that would overlap
         }
@@ -330,7 +333,7 @@ public final class CompareView extends JPanel {
       int previousX = -1;
       int previousY = -1;
       for (int[] point : series) {
-        int x = xFor(point[0], left, right, minYear, maxYear);
+        int x = xposFor(point[0], left, right, minYear, maxYear);
         int y = bottom - (bottom - top) * Math.max(0, Math.min(100, point[1])) / 100;
         if (previousX >= 0) {
           g.drawLine(previousX, previousY, x, y);

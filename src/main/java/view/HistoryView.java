@@ -65,7 +65,7 @@ public final class HistoryView extends JPanel {
    * Creates the history screen.
    */
   public HistoryView(HistoryController controller, HistoryViewModel viewModel) {
-    this(controller, viewModel, (firstRsn, secondRsn) -> { });
+    this(controller, viewModel, (firstRsn, secondRsn) -> {});
   }
 
   /**
