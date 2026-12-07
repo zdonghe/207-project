@@ -16,7 +16,7 @@ The main use-case areas are:
 - `use_case.search`: search, matching, ranking, and the building data source boundary.
 - `use_case.view_history`: building history, registration lookup, and history output data.
 - `use_case.save_favourite`, `use_case.load_favourites`, `use_case.remove_favourite`: favourites use cases and the favourites repository boundary.
-- Compare: target use case, boundaries, and comparison data. Compare is in progress and is not part of the current build.
+- `use_case.compare`: target use case, boundaries, and comparison data. Compare is in progress and is not part of the current build.
 
 `AppBuilder` is the composition root. It creates the live and cached data sources, the registration client, the search and history use cases, the favourites module, the presenters, the view models, and the screens. `FavouritesModule` wires the save, load, and remove favourites slices.
 
