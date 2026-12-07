@@ -1,20 +1,33 @@
 @startuml
+title View building history use case (implemented)
+skinparam maxMessageSize 140
+
 actor "Prospective tenant" as User
+participant "SearchView / FavouritesPanel" as SourceView
 participant "HistoryView" as View
 participant "HistoryController" as Controller
 participant "HistoryInteractor" as Interactor
 participant "BuildingDataSource" as Source
+participant "ManagementCompanyLookup\n(CkanRegistrationClient)" as Registration
 participant "HistoryPresenter" as Presenter
 participant "HistoryViewModel" as VM
 
-User -> View : select a building
+User -> SourceView : select or double-click a building
+SourceView -> View : showBuilding(rsn)
+View -> View : start SwingWorker
 View -> Controller : execute(rsn)
 Controller -> Interactor : execute(HistoryInputData)
 Interactor -> Source : search(rsn)
-Source --> Interactor : matching buildings
-Interactor -> Interactor : select the building, order history, compute changes, collect deficiencies
-Interactor -> Presenter : present(outputData)
-Presenter -> VM : setState(history state)
+Source --> Interactor : BuildingSearchResult
+Interactor -> Interactor : keep exact RSN match,\norder history, compute changes,\ncollect deficiencies
+opt management company is missing
+  Interactor -> Registration : findManagementCompany(rsn)
+  Registration --> Interactor : Optional<String>
+end
+Interactor -> Presenter : present(HistoryOutputData)
+Presenter -> VM : setState(HistoryState)
 VM --> View : property change
-View --> User : display profile and evaluation history
+View --> User : profile, scores, timeline,\ndeficiencies, and changes
+
+note right of Interactor : registration failure is ignored;\ncompany is shown as not recorded
 @enduml

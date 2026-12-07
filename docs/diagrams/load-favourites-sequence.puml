@@ -1,0 +1,41 @@
+@startuml
+title Load favourites (implemented)
+skinparam maxMessageSize 140
+
+actor "Prospective tenant" as User
+participant "FavouritesPanel" as View
+participant "LoadFavouritesController" as Controller
+participant "LoadFavouritesInteractor" as Interactor
+participant "FavouriteRepository\n(JsonFavouriteRepository)" as Repo
+participant "FavouriteBuildingLookup\n(SearchFavouriteBuildingLookup)" as Lookup
+participant "LoadFavouritesPresenter" as Presenter
+participant "LoadFavouritesViewModel" as VM
+
+User -> View : open Favourites or choose Refresh
+View -> View : start SwingWorker
+View -> Controller : execute()
+Controller -> Interactor : execute()
+Interactor -> Repo : getAll()
+alt file missing or empty
+  Repo --> Interactor : empty list
+else file exists
+  Repo --> Interactor : saved RSNs
+end
+loop each saved RSN
+  Interactor -> Lookup : findByRsn(rsn)
+  Lookup --> Interactor : Optional<Building>
+end
+alt load succeeds
+  Interactor -> Presenter : prepareSuccessView(LoadFavouritesOutputData)
+  Presenter -> VM : setState(...), firePropertyChange()
+  View -> VM : getState() in done()
+  View --> User : saved buildings or unavailable details
+else read or parse fails
+  Interactor -> Presenter : prepareFailView("Unable to load favourites.")
+  Presenter -> VM : setState(...), firePropertyChange()
+  View -> VM : getState() in done()
+  View --> User : error message
+end
+
+note right of Interactor : a failed building lookup keeps the saved ID;\ndetails are shown as unavailable
+@enduml

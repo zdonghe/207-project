@@ -1,14 +1,21 @@
 @startuml
 skinparam componentStyle rectangle
 skinparam packageStyle rectangle
-title Implemented and planned layers
+skinparam shadowing false
+title RentSafeTO Explorer - Clean Architecture
 
-rectangle "Frameworks and Drivers\nSwing views | CKAN client | Bundled cache | Composition root\nSearch, history, and favourites screens implemented; compare planned" as F
-rectangle "Interface Adapters\nSearch, history, and favourites controllers, presenters, and view models\nCompare planned" as I
-rectangle "Use Cases\nSearch and history interactors\nSave, load, and remove favourite interactors\nCompare planned" as U
-rectangle "Entities\nBuilding | Evaluation | EvaluationItem | EvaluationChange | Severity\nPlanned: Score | ScoreType | RiskLevel | Favourite" as E
+rectangle "Frameworks and Drivers\nSwing views | FlatLaf theme\nCKAN clients | JSON favourites repository\nBundled cache | Composition root" as F
+rectangle "Interface Adapters\nControllers | Presenters | View models" as I
+rectangle "Use Cases\nSearch | View history | Save, load, and remove favourites\nCompare (in progress, not integrated)\nInput/output boundaries and data" as U
+rectangle "Entities\nBuilding | Evaluation | EvaluationItem\nEvaluationChange | Severity" as E
 
-F --> I : calls
+F --> I : user actions
 I --> U : executes
 U --> E : uses
+
+note right of F
+  Data access classes implement
+  use-case interfaces. Dependencies
+  point inward.
+end note
 @enduml

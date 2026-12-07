@@ -2,11 +2,11 @@
 
 ## Overview
 
-We are building RentSafeTO Explorer for renters in Toronto who want to check a building before signing a lease. The City publishes RentSafeTO registration and evaluation data, but it is split across datasets and hard to search. Students and first-time renters are the most likely to miss it before signing a lease. Our app puts it in one place.
+RentSafeTO Explorer helps Toronto renters check an apartment building before signing a lease. The City of Toronto publishes RentSafeTO registration and evaluation data, but it is split across datasets and difficult to search. Students and first-time renters are the most likely to miss it before signing a lease. This app puts the information in one place.
 
-RentSafeTO Explorer lets a tenant search by address, ward, or building ID; view evaluation scores, deficiencies, and history; compare two buildings; and save a favourites list and load it later. The project domain is civic technology, housing, and open-data analysis.
+The domain is civic technology, housing, and open-data analysis. The application is a Java 11 Swing desktop application built with Clean Architecture. It reads the City of Toronto Open Data CKAN API and falls back to a bundled offline snapshot when the live service is unavailable.
 
-The project is a Java 11 Swing desktop application built with Clean Architecture. It reads the City of Toronto Open Data CKAN API and falls back to a bundled offline snapshot when the network is unavailable. It is an independent student project, not affiliated with the City of Toronto.
+**Current status:** search, building history, and save/load/remove favourites are implemented. Compare two buildings is in progress and is not yet part of the current build.
 
 ## Quick start
 
@@ -18,13 +18,15 @@ mvn package
 java -jar target/rentsafe-to-explorer.jar
 ```
 
-Or open `app/Main.java` in IntelliJ and run it.
+Or open `src/main/java/app/Main.java` in IntelliJ and run it.
 
 For terminal development without packaging:
 
 ```bash
 mvn compile exec:java
 ```
+
+## User interface
 
 ![Home screen](docs/images/home-screen.png)
 
@@ -34,9 +36,7 @@ mvn compile exec:java
 
 ![Building history screen](docs/images/history-screen.png)
 
-## User interface
-
-The desktop UI uses Java Swing with FlatLaf 3.8 and a custom navy, blue, and grey theme with the legacy teal/amber logo. Motion is limited to short screen fades, navigation transitions, and loading indicators. To capture deterministic screenshots, run with `-Drentsafe.animations=false`.
+The UI uses Java Swing with FlatLaf 3.8, a navy, blue, and grey theme, and the original teal and amber logo. Motion is limited to short screen fades, navigation transitions, and loading indicators. To capture deterministic screenshots, run with `-Drentsafe.animations=false`.
 
 ## Team
 
@@ -56,12 +56,14 @@ The desktop UI uses Java Swing with FlatLaf 3.8 and a custom navy, blue, and gre
 
 ## MVP
 
-| Use case                         | Owner          |
-| -------------------------------- | -------------- |
-| Search for a rental building     | Dong He        |
-| View building evaluation history | Belina Zhu     |
-| Compare two buildings            | Nicholas Cheng |
-| Save and load favourites         | Sophie Pigott  |
+Each team member leads one use case. The MVP is complete when all four use cases are integrated end to end.
+
+| Use case                         | Owner          | Status      |
+| -------------------------------- | -------------- | ----------- |
+| Search for a rental building     | Dong He        | Implemented |
+| View building evaluation history | Belina Zhu     | Implemented |
+| Compare two buildings            | Nicholas Cheng | In progress |
+| Save and load favourites         | Sophie Pigott  | Implemented |
 
 ## Use cases
 
@@ -71,7 +73,7 @@ The desktop UI uses Java Swing with FlatLaf 3.8 and a custom navy, blue, and gre
 | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Primary actor    | Prospective tenant                                                                                                 |
 | Supporting actor | City of Toronto Open Data service, when live data is used                                                          |
-| Preconditions    | The application is running. Building data is available from the live service or the local cache.                   |
+| Preconditions    | The application is running and building data is available.                                                         |
 | Trigger          | The tenant enters a search term and asks to search.                                                                |
 | Success outcome  | A ranked list of matching buildings is displayed with address, ward, latest evaluation score, and evaluation year. |
 
@@ -81,7 +83,7 @@ The desktop UI uses Java Swing with FlatLaf 3.8 and a custom navy, blue, and gre
 
 1. The tenant enters an address, ward, or building ID.
 2. The system checks that the request is valid.
-3. The system finds matching buildings from the live service or the local cache.
+3. The system finds matching buildings.
 4. The system extracts the building profile and evaluation history.
 5. The system keeps the most recent evaluation for each building.
 6. The system ranks the results and displays them.
@@ -89,78 +91,83 @@ The desktop UI uses Java Swing with FlatLaf 3.8 and a custom navy, blue, and gre
 <details>
 <summary>Extensions</summary>
 
-- **2a. The search request is empty or invalid.** The system explains what is needed and does not search.
-- **3a. The live service is unavailable.** The system uses cached data and tells the tenant the results may be out of date.
-- **3b. No buildings match.** The system says so and suggests removing filters or broadening the search.
-- **4a. Some registration or evaluation records are missing.** The system still shows the building and marks the missing information.
+- **2a. The search request is empty or too long.** The system explains what is needed and does not search.
+- **3a. Live data is unavailable.** The system uses its offline data and tells the tenant that the results may be out of date.
+- **3b. No buildings match.** The system says so and suggests broadening the search.
+- **4a. Some profile or evaluation fields are missing.** The system still shows the building and marks the missing values.
 
 </details>
 
 ### Use Case 2: View Building Evaluation History
 
-| Field           | Value                                                                                                                                  |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Primary actor   | Prospective tenant                                                                                                                     |
-| Preconditions   | The tenant has selected a building from the search results or favourites.                                                              |
-| Trigger         | The tenant opens the building's detail view.                                                                                           |
-| Success outcome | The building profile, latest scores, history, category results, deficiencies, and changes since the previous evaluation are displayed. |
+| Field            | Value                                                                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Primary actor    | Prospective tenant                                                                                                                     |
+| Supporting actor | City of Toronto Open Data service, for management company information                                                                  |
+| Preconditions    | The tenant has selected a building from the search results or favourites, or has entered a building ID.                               |
+| Trigger          | The tenant opens the building's history view.                                                                                          |
+| Success outcome  | The building profile, latest scores, history, deficiencies, and changes since the previous evaluation are displayed. |
 
 **Status:** Implemented.
 
 **Main success scenario**
 
-1. The tenant selects a building.
-2. The system retrieves its registration and evaluation records.
-3. The system orders the evaluations from oldest to newest.
-4. The system identifies the latest evaluation and any changes since the previous one.
-5. The system displays the profile, score history, category breakdown, deficiencies, and changes.
+1. The tenant selects a building or enters its ID.
+2. The system loads the building's profile and evaluation history.
+3. The system displays the management company when it is available.
+4. The system orders the evaluations from oldest to newest.
+5. The system identifies the latest evaluation and any changes since the previous one.
+6. The system displays the profile, score history, deficiencies, and changes.
 
 <details>
 <summary>Extensions</summary>
 
-- **2a. No registration record exists.** The system shows the evaluation data and marks the registration as missing.
-- **2b. No evaluation records exist.** The system shows the registration data and explains that no evaluations are available.
+- **2a. The building ID is not found.** The system explains that no building matches the ID.
+- **2b. No evaluation records exist for the ID.** The system explains that no evaluations are on record for this building.
+- **2c. The management company cannot be loaded.** The history still loads and the company is shown as not recorded.
 - **3a. Some scores are not applicable.** The system shows them as not applicable and leaves them out of comparisons.
-- **4a. There is only one evaluation.** The system hides the change comparison.
+- **4a. There is only one evaluation.** The system shows that there is no earlier evaluation to compare with and that no item scores changed.
 
 </details>
 
 ### Use Case 3: Compare Two Buildings
 
-| Field           | Value                                                                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Primary actor   | Prospective tenant                                                                                                                    |
-| Preconditions   | The tenant has selected two buildings.                                                                                                |
-| Trigger         | The tenant asks to compare the selected buildings.                                                                                    |
-| Success outcome | A side-by-side comparison of the two buildings is displayed, including scores, differences, a comparison chart, and a ward benchmark. |
+| Field            | Value                                                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Primary actor    | Prospective tenant                                                                                                                    |
+| Supporting actor | City of Toronto Open Data service, when live data is used                                                                             |
+| Preconditions    | The tenant has selected or entered two different building IDs.                                                                        |
+| Trigger          | The tenant asks to compare the selected buildings.                                                                                    |
+| Success outcome  | A side-by-side comparison of the two buildings is displayed, including scores, differences, a comparison chart, and a ward benchmark. |
 
-**Status:** In progress.
+**Status:** In progress. The current build does not expose a compare screen yet.
 
 **Main success scenario**
 
 1. The tenant selects two buildings.
 2. The system retrieves both evaluation histories.
 3. The system aligns evaluations by year and calculates differences.
-4. The system calculates a ward benchmark.
+4. The system calculates a ward benchmark from evaluated buildings in the same ward.
 5. The system displays the comparison table, chart, differences, benchmark, and summary.
 
 <details>
 <summary>Extensions</summary>
 
+- **1a. The two selections are the same building.** The system asks the tenant to choose two different buildings.
 - **2a. One building has no evaluation data.** The system marks it as having insufficient data and compares what is available.
 - **3a. The evaluation years do not overlap.** The system compares the closest available years and labels the mismatch.
 - **4a. The ward has too few evaluated buildings.** The system hides the benchmark and explains why.
 
 </details>
 
-### Use Case 4: Save and Load Favourites
+### Use Case 4: Save, Load, and Remove Favourites
 
 | Field           | Value                                                                                             |
 | --------------- | ------------------------------------------------------------------------------------------------- |
 | Primary actor   | Prospective tenant                                                                                |
 | Preconditions   | The application is running.                                                                       |
 | Trigger         | The tenant asks to save, load, or remove a favourite.                                             |
-| Success outcome | The tenant can save, load, and remove favourites, with changes persisted to the favourites file.  |
+| Success outcome | The tenant can save, load, and remove favourites, and the changes persist between sessions.       |
 
 **Status:** Implemented.
 
@@ -169,56 +176,53 @@ The desktop UI uses Java Swing with FlatLaf 3.8 and a custom navy, blue, and gre
 1. The tenant selects a building.
 2. The tenant asks to save it as a favourite.
 3. The system checks that the building is not already saved.
-4. The system writes the building ID to the favourites file.
+4. The system saves the building to the tenant's favourites.
 5. The system confirms the save and updates the favourites list.
 
 **Alternate flow: load favourites**
 
-1. The tenant asks to load the saved favourites.
-2. The system reads the favourites file.
-3. The system resolves the saved building IDs to buildings.
+1. The tenant opens the saved favourites list.
+2. The system loads the saved favourites.
+3. The system loads the details for each saved building.
 4. The system displays the saved favourites.
 
 **Additional operation: remove a favourite**
 
-1. The tenant opens their saved favourites list.
+1. The tenant opens the saved favourites list.
 2. The tenant selects a building to remove.
-3. The tenant clicks "Remove Favourite".
+3. The tenant chooses Remove Favourite.
 4. The system checks that the building is saved.
-5. The system removes the building ID from the favourites file.
+5. The system removes the building from the tenant's favourites.
 6. The system refreshes the favourites list and confirms the removal.
 
 <details>
 <summary>Extensions</summary>
 
-- **1a. No building is selected for saving.** The system explains that a selection is required and does not save.
-- **3a. The building is already saved.** The system explains that it is already a favourite and does not add a duplicate.
-- **4a. The favourites file cannot be written.** The system explains the problem and keeps the selection so the tenant can try again.
-- **Load 2a. The favourites file is missing.** The system starts with an empty favourites list.
-- **Load 2b. The favourites file is corrupt.** The system starts with an empty favourites list and explains what happened.
+- **Save 1a. No building is selected.** The system explains that a selection is required and does not save.
+- **Save 3a. The building is already saved.** The system explains that it is already a favourite and does not add a duplicate.
+- **Save 4a. The system cannot save the favourite.** The system explains the problem and keeps the selection so the tenant can try again.
+- **Load 2a. No saved favourites exist.** The system starts with an empty favourites list.
+- **Load 2b. Saved favourites cannot be read.** The system explains that the saved favourites could not be loaded.
+- **Load 3a. A saved building cannot be resolved.** The system keeps the saved ID and marks its details as unavailable.
 - **Remove 2a. No building is selected.** The system asks the tenant to select a favourite.
 - **Remove 4a. The building is not saved.** The system explains that the building is not in favourites.
-- **Remove 5a. The favourites file cannot be updated.** The system displays an error message and does not confirm the removal.
+- **Remove 5a. The system cannot update favourites.** The system displays an error and does not confirm the removal.
 
 </details>
 
 ## Entities
 
-The Entity layer contains the program's model and enterprise rules. It has no dependency on Swing, data access, or the CKAN API.
+The Entity layer contains the program's model and enterprise rules. It has no dependency on Swing, data access, or the CKAN API. A full UML class diagram is in [`docs/design.md`](docs/design.md).
 
-| Entity             | Instance variables                                                                                                                                 | Relevant methods                                                                                                  |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `Building`         | `rsn`, `address`, `ward`, `wardName`, `yearBuilt`, `storeys`, `units`, `propertyType`, `managementCompany`, `latitude`, `longitude`, `evaluations` | `addEvaluation`, `getLatestEvaluation`, `getEvaluationHistory`, `getAddressKey`, `isRegistered`, `getDisplayName` |
-| `Evaluation`       | `rsn`, `year`, `completedOn`, `currentScore`, `proactiveScore`, `reactiveScore`, `items`                                                           | `getDeficiencies`, `getItem`, `getItemsInCategory`, `isImprovementOver`, `getChangedItems`, `getSummary`          |
-| `EvaluationItem`   | `name`, `category`, `score`, `weight`, `description`                                                                                               | `isApplicable`, `isDeficiency`, `getSeverity`, `getNormalizedScore`                                               |
-| `EvaluationChange` | `itemName`, `previousScore`, `currentScore`                                                                                                        | `getDelta`, `isImprovement`, `getDescription`                                                                     |
-| `Severity`         | Enum constants: `UNKNOWN`, `LOW`, `MEDIUM`, `HIGH`                                                                                                 | `values`, `valueOf`                                                                                               |
+| Entity             | Purpose                                              | Key instance variables                                                                                                                               | Relevant methods                                                                                                  |
+| ------------------ | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `Building`         | A registered rental building and its evaluation history | `rsn`, `address`, `ward`, `wardName`, `yearBuilt`, `storeys`, `units`, `propertyType`, `managementCompany`, `latitude`, `longitude`, `evaluations` | `addEvaluation`, `getLatestEvaluation`, `getEvaluationHistory`, `getAddressKey`, `isRegistered`, `getDisplayName` |
+| `Evaluation`       | One RentSafeTO evaluation of a building               | `rsn`, `year`, `completedOn`, `currentScore`, `proactiveScore`, `reactiveScore`, `items`                                                             | `getDeficiencies`, `getItem`, `getItemsInCategory`, `isImprovementOver`, `getChangedItems`, `getSummary`          |
+| `EvaluationItem`   | One scored evaluation item                            | `name`, `category`, `score`, `weight`, `description`                                                                                                 | `isApplicable`, `isDeficiency`, `getSeverity`, `getNormalizedScore`                                               |
+| `EvaluationChange` | A score change for one item between two evaluations   | `itemName`, `previousScore`, `currentScore`                                                                                                          | `getDelta`, `isImprovement`, `getDescription`                                                                     |
+| `Severity`         | Severity bucket for an evaluation item                | Enum constants: `UNKNOWN`, `LOW`, `MEDIUM`, `HIGH`                                                                                                  | `values`, `valueOf`                                                                                               |
 
-Relationships: a `Building` has zero or more `Evaluation` objects. An `Evaluation` contains zero or more `EvaluationItem` objects. `EvaluationChange` records the movement of one item between two evaluations.
-
-Planned entities, not yet implemented: `Score`, `ScoreType`, `RiskLevel`, and `Favourite`. The current `Evaluation` stores scores as `Integer` fields rather than `Score` objects.
-
-A UML class diagram is in [`docs/design.md`](docs/design.md).
+Relationships: a `Building` has zero or more `Evaluation` objects. An `Evaluation` contains zero or more `EvaluationItem` objects. `EvaluationChange` records the movement of one item between two evaluations. Favourites are persisted as building IDs; there is no separate `Favourite` entity in the current implementation.
 
 ## API
 
@@ -235,17 +239,88 @@ A UML class diagram is in [`docs/design.md`](docs/design.md).
 - Apartment Building Evaluation, 2023-current: `244f7a02-da5c-425b-b55f-fbdd133dd732`
 - Apartment Building Registration: `3ad76a8c-0518-4df2-b94e-8c747d62f8c1`
 
-**How we use it:** The data access layer calls `datastore_search` on the evaluation resource to search by address, ward, or building ID, and falls back to a bundled BALLIOL snapshot when the live service is unavailable. We verified the evaluation and registration queries manually.
+**How it is used in the program:** The evaluation endpoint supplies building profiles and evaluation history for search and history. When the evaluation records do not include a management company, the registration endpoint supplies the company shown on the history screen. Search falls back to a bundled BALLIOL snapshot when the live evaluation request fails. Live responses are read-only and are not written to disk.
 
-**Successful call:** Yes, on 2026-11-20. The evaluation query returns 20 records for 10 buildings. The registration query was checked manually; the app does not call it yet.
+**Successful calls:** Both endpoints were verified on 2026-12-06. The evaluation resource reports 7,159 records; a BALLIOL search returns 20 evaluation records for 10 buildings. The registration resource reports 3,611 records; RSN `4244920` returns `SHIPLAKE PROPERTIES LTD.`.
 
-Example request:
+Example evaluation request:
 
-```
+```text
 GET https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/datastore_search?resource_id=244f7a02-da5c-425b-b55f-fbdd133dd732&q=BALLIOL&limit=10000
 ```
 
-Field mapping, observed responses, and registration details are in [`docs/api.md`](docs/api.md).
+Field mapping, request details, and observed responses are in [`docs/api.md`](docs/api.md).
+
+## Data persistence
+
+Favourites are stored in `favourites.json` in the working directory as a JSON array of RentSafeTO building IDs. The repository supports save, load, and remove operations, prevents duplicates, and treats a missing file, an empty file, or a JSON `null` as an empty list. Invalid JSON is reported as an error. Live API data is not persisted; the bundled BALLIOL snapshot is a read-only fallback used for offline development and demos.
+
+## Clean Architecture
+
+Dependencies point inward. The layers are:
+
+| Layer                  | Package                      | Responsibility                                                                       |
+| ---------------------- | ---------------------------- | ------------------------------------------------------------------------------------ |
+| Entities               | `entity`                     | Entity classes and enterprise rules. No Swing, data access, or API dependencies.     |
+| Use Cases              | `use_case`                   | Application rules, input and output boundaries and data, and data access interfaces. |
+| Interface Adapters     | `interface_adapter`          | Controllers, presenters, and view models.                                            |
+| Frameworks and Drivers | `view`, `data_access`, `app` | Swing views, CKAN clients, JSON repository, bundled cache, and the composition root. |
+
+The composition roots, `AppBuilder` and `FavouritesModule`, construct the data sources, use cases, presenters, view models, and views. Data access classes implement the interfaces declared by the use-case layer. See [`docs/design.md`](docs/design.md) for the full architecture, patterns, and SOLID discussion.
+
+## Design diagrams
+
+**Architecture**
+
+![Clean Architecture](docs/diagrams/architecture.svg)
+
+**UML class diagram**
+
+![UML class diagram](docs/diagrams/class-diagram.svg)
+
+**Sequence diagrams**
+
+- [Search](docs/diagrams/search-sequence.svg)
+- [Query normalization pipeline](docs/diagrams/normalization-pipeline.svg)
+- [View building history](docs/diagrams/detail-sequence.svg)
+- [Save a favourite](docs/diagrams/save-favourite-sequence.svg)
+- [Load favourites](docs/diagrams/load-favourites-sequence.svg)
+- [Remove a favourite](docs/diagrams/remove-favourite-sequence.svg)
+- [Compare two buildings](docs/diagrams/compare-sequence.svg) - target design, in progress
+
+The editable PlantUML sources are in `docs/diagrams/`.
+
+## Testing and code quality
+
+- `mvn clean test` runs 221 JUnit 5 tests. The current build has 0 failures and 0 errors.
+- Checkstyle uses the Google checks and reports 0 violations with the project suppressions. The suppressions cover `PackageName` for the underscore-named `use_case`, `data_access`, and `interface_adapter` packages. The build fails on new unsuppressed violations.
+- JaCoCo enforces 100 percent line coverage for every class in `entity` and `use_case`. The rule uses `element=CLASS`, so it checks each class and subpackage rather than the whole bundle.
+- GitHub Actions runs `mvn clean verify` on pushes to main and on pull requests.
+- Tests cover entities, data access, use cases, interface adapters, integration flows, and view utilities.
+- Work is developed through pull requests. The team contract sets a target of at least two reviewers, and requires tests and Checkstyle to pass before review; review coverage varied across the term and several earlier PRs recorded fewer formal approvals. Representative PRs include [Checkstyle and documentation](https://github.com/zdonghe/207-project/pull/11), [search](https://github.com/zdonghe/207-project/pull/17), [save and load favourites](https://github.com/zdonghe/207-project/pull/19), [view history](https://github.com/zdonghe/207-project/pull/20), [CI workflow](https://github.com/zdonghe/207-project/pull/22), [search normalization](https://github.com/zdonghe/207-project/pull/24), and [UI polish](https://github.com/zdonghe/207-project/pull/26).
+
+## Demo walkthrough
+
+1. Start the app with `java -jar target/rentsafe-to-explorer.jar`.
+2. From Home, search for `BALLIOL`. The search screen shows 10 matching buildings.
+3. Select `118 BALLIOL ST` (RSN `4244920`) and choose View full history. The history screen shows the profile, latest score, evaluation timeline, deficiencies, and changes.
+4. Save two favourites: RSN `4244920` and RSN `4153763`. Close the app, reopen it, and open Favourites to show that both were loaded from disk. Then remove one favourite.
+5. For an offline demo, disable the network before searching. Search still works from the bundled BALLIOL snapshot and shows the offline notice. Management company may show as not recorded because registration lookup is live-only.
+6. After compare is integrated, compare RSN `4244920` with RSN `4153763` to show scores, differences, and the ward benchmark.
+
+## Known limitations
+
+- Compare is not integrated in the current build.
+- Offline history shows management company as not recorded because the registration lookup is live-only.
+- The bundled BALLIOL cache contains 10 buildings, not the full dataset.
+- Evaluation item category, weight, and description values are not populated by the CKAN mapper. The history data groups every item under `Other`, and the screen does not render a separate grouped category view.
+- The public dataset page may label the evaluation dataset as Retired; the app relies on CKAN API metadata.
+
+## Future work
+
+- Integrate the compare use case and its comparison view.
+- Extend the Pipes and Filters normalization pipeline and add more ranking rules for search.
+- Add a separate favourite entity if notes or custom ordering are needed.
 
 ## Data and licence
 
