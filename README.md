@@ -62,7 +62,7 @@ Each team member leads one use case. The MVP is complete when all four use cases
 | -------------------------------- | -------------- | ----------- |
 | Search for a rental building     | Dong He        | Implemented |
 | View building evaluation history | Belina Zhu     | Implemented |
-| Compare two buildings            | Nicholas Cheng | In progress |
+| Compare two buildings            | Nicholas Cheng | Implemented |
 | Save and load favourites         | Sophie Pigott  | Implemented |
 
 ## Use cases
@@ -140,7 +140,7 @@ Each team member leads one use case. The MVP is complete when all four use cases
 | Trigger          | The tenant asks to compare the selected buildings.                                                                                    |
 | Success outcome  | A side-by-side comparison of the two buildings is displayed, including scores, differences, a comparison chart, and a ward benchmark. |
 
-**Status:** In progress. The current build does not expose a compare screen yet.
+**Status:** Implemented.
 
 **Main success scenario**
 
