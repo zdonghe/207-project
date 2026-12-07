@@ -201,12 +201,15 @@ public final class HistoryView extends JPanel {
     JPanel header = new JPanel(new GridBagLayout());
     header.setOpaque(false);
 
-    JPanel top = new JPanel(new BorderLayout(20, 0));
+    JPanel top = new JPanel();
     top.setOpaque(false);
+    top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
     JPanel pageHeader = UiTheme.pageHeader(
             "Building history", "Scores, deficiencies, and changes over time.");
     pageHeader.setBorder(BorderFactory.createEmptyBorder());
-    top.add(pageHeader, BorderLayout.CENTER);
+    pageHeader.setAlignmentX(Component.LEFT_ALIGNMENT);
+    top.add(pageHeader);
+    top.add(Box.createVerticalStrut(10));
 
     final JPanel bar = UiTheme.card(new FlowLayout(FlowLayout.LEFT, 10, 2));
     idField.setFont(UiTheme.font(Font.PLAIN, 14));
@@ -221,7 +224,8 @@ public final class HistoryView extends JPanel {
     compareIdField.getAccessibleContext().setAccessibleName("Second building ID");
     bar.add(compareIdField);
     bar.add(compareButton);
-    top.add(bar, BorderLayout.EAST);
+    bar.setAlignmentX(Component.LEFT_ALIGNMENT);
+    top.add(bar);
 
     titleLabel.setFont(UiTheme.font(Font.BOLD, 22));
     titleLabel.setForeground(UiTheme.TEXT);

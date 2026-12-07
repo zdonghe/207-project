@@ -38,7 +38,7 @@ mvn compile exec:java
 
 ![Compare buildings screen](docs/images/compare-screen.png)
 
-The UI uses Java Swing with FlatLaf 3.8, a navy, blue, and grey theme, and the original teal and amber logo. Motion is limited to short screen fades, navigation transitions, and loading indicators. To capture deterministic screenshots, run with `-Drentsafe.animations=false`.
+The UI uses Java Swing with FlatLaf 3.8, a navy, blue, and grey theme, and the original teal and amber logo. Motion is limited to short screen fades, navigation transitions, and loading indicators. Search results expose the building ID through the Copy building ID button, the results context menu, and Ctrl+C. To capture deterministic screenshots, run with `-Drentsafe.animations=false`.
 
 ## Team
 
@@ -305,7 +305,7 @@ The editable PlantUML sources are in `docs/diagrams/`.
 
 1. Start the app with `java -jar target/rentsafe-to-explorer.jar`.
 2. From Home, search for `BALLIOL`. The search screen shows 10 matching buildings.
-3. Select `118 BALLIOL ST` (RSN `4244920`) and choose View full history. The history screen shows the profile, latest score, evaluation timeline, deficiencies, and changes.
+3. Select `118 BALLIOL ST` (RSN `4244920`) and choose View full history. The history screen shows the profile, latest score, evaluation timeline, deficiencies, and changes. You can also copy the ID from Search or use the Compare field on the history screen.
 4. Save two favourites: RSN `4244920` and RSN `4153763`. Close the app, reopen it, and open Favourites to show that both were loaded from disk. Then remove one favourite.
 5. For an offline demo, disable the network before searching. Search still works from the bundled BALLIOL snapshot and shows the offline notice. Management company comes from the bundled registration snapshot for 9 of the 10 BALLIOL buildings. 44 BALLIOL ST (RSN `4153770`) has no company on record, and buildings outside the sample show not recorded.
 6. From Building history, open the comparison for RSN `4244920` with RSN `4153763`, or open Compare and enter both IDs. Show the score table, chart, differences, and ward benchmark.

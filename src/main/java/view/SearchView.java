@@ -17,11 +17,15 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.LayoutManager;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
+import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -29,10 +33,13 @@ import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
 import javax.swing.ListCellRenderer;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
@@ -68,6 +75,7 @@ public final class SearchView extends JPanel implements Screen {
   private final JLabel previewWard = new JLabel(" ");
   private final JLabel previewRsn = new JLabel(" ");
   private final JButton historyButton = UiTheme.primaryButton("View full history");
+  private final JButton copyButton = UiTheme.secondaryButton("Copy building ID");
   private final JButton saveButton = UiTheme.secondaryButton("Save favourite");
   private boolean searching;
 
@@ -97,8 +105,11 @@ public final class SearchView extends JPanel implements Screen {
     queryField.getAccessibleContext().setAccessibleName("Building search");
 
     historyButton.setEnabled(false);
+    copyButton.setEnabled(false);
     saveButton.setEnabled(false);
     historyButton.addActionListener(event -> openSelectedHistory());
+    copyButton.setToolTipText("Copy the selected building ID to the clipboard.");
+    copyButton.addActionListener(event -> copySelectedId());
     saveButton.addActionListener(event -> saveSelectedFavourite());
     saveViewModel.addPropertyChangeListener(event -> {
       if ("state".equals(event.getPropertyName())) {
@@ -205,6 +216,10 @@ public final class SearchView extends JPanel implements Screen {
         updateSelection();
       }
     });
+    JPopupMenu copyMenu = new JPopupMenu();
+    JMenuItem copyItem = new JMenuItem("Copy building ID");
+    copyItem.addActionListener(event -> copySelectedId());
+    copyMenu.add(copyItem);
     resultsList.addMouseListener(new MouseAdapter() {
       @Override
       public void mouseClicked(MouseEvent event) {
@@ -214,6 +229,35 @@ public final class SearchView extends JPanel implements Screen {
             openHistory.accept(row.getRsn());
           }
         }
+      }
+
+      @Override
+      public void mousePressed(MouseEvent event) {
+        showCopyMenu(event);
+      }
+
+      @Override
+      public void mouseReleased(MouseEvent event) {
+        showCopyMenu(event);
+      }
+
+      private void showCopyMenu(MouseEvent event) {
+        if (!event.isPopupTrigger()) {
+          return;
+        }
+        int index = resultsList.locationToIndex(event.getPoint());
+        if (index >= 0) {
+          resultsList.setSelectedIndex(index);
+        }
+        copyItem.setEnabled(resultsList.getSelectedValue() != null);
+        copyMenu.show(resultsList, event.getX(), event.getY());
+      }
+    });
+    resultsList.getInputMap().put(KeyStroke.getKeyStroke("ctrl C"), "copyBuildingId");
+    resultsList.getActionMap().put("copyBuildingId", new AbstractAction() {
+      @Override
+      public void actionPerformed(ActionEvent event) {
+        copySelectedId();
       }
     });
 
@@ -302,10 +346,11 @@ public final class SearchView extends JPanel implements Screen {
     content.add(Box.createVerticalGlue());
     panel.add(content, BorderLayout.CENTER);
 
-    JPanel actions = new JPanel(new GridLayout(2, 1, 0, 8));
+    JPanel actions = new JPanel(new GridLayout(3, 1, 0, 8));
     actions.setOpaque(false);
     actions.setBorder(BorderFactory.createEmptyBorder(12, 0, 0, 0));
     actions.add(historyButton);
+    actions.add(copyButton);
     actions.add(saveButton);
     panel.add(actions, BorderLayout.SOUTH);
     return panel;
@@ -344,6 +389,7 @@ public final class SearchView extends JPanel implements Screen {
     }
     final String query = queryField.getText();
     historyButton.setEnabled(false);
+    copyButton.setEnabled(false);
     saveButton.setEnabled(false);
     searching = true;
     searchButton.setEnabled(false);
@@ -399,6 +445,7 @@ public final class SearchView extends JPanel implements Screen {
     SearchRow row = resultsList.getSelectedValue();
     boolean selected = row != null;
     historyButton.setEnabled(selected);
+    copyButton.setEnabled(selected);
     saveButton.setEnabled(selected);
     if (!selected) {
       previewLayout.show(previewCards, EMPTY_PREVIEW);
@@ -422,6 +469,23 @@ public final class SearchView extends JPanel implements Screen {
       return;
     }
     openHistory.accept(row.getRsn());
+  }
+
+  private void copySelectedId() {
+    SearchRow row = resultsList.getSelectedValue();
+    if (row == null) {
+      statusLabel.setText("Please select a building first.");
+      return;
+    }
+    String rsn = row.getRsn();
+    if (rsn == null || rsn.isBlank()) {
+      statusLabel.setText("No building ID is available.");
+      return;
+    }
+    Toolkit.getDefaultToolkit().getSystemClipboard()
+        .setContents(new StringSelection(rsn), null);
+    statusLabel.setForeground(UiTheme.MUTED);
+    statusLabel.setText("Copied building ID " + rsn + ".");
   }
 
   private void saveSelectedFavourite() {
