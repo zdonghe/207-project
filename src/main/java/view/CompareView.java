@@ -6,6 +6,7 @@ import interface_adapter.compare.CompareViewModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -20,10 +21,12 @@ import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
@@ -35,8 +38,12 @@ import use_case.compare.WardBenchmarkData;
 /** Displays the comparison of two buildings without owning comparison business rules. */
 public final class CompareView extends JPanel implements Screen {
   private final CompareController controller;
-  private final JLabel statusLabel = new JLabel("Select two buildings from Building history.");
+  private final JLabel statusLabel =
+      new JLabel("Enter two building IDs or open Compare from Building history.");
   private final JLabel titleLabel = new JLabel("Building comparison");
+  private final JTextField firstIdField = new JTextField(10);
+  private final JTextField secondIdField = new JTextField(10);
+  private final JButton compareButton = UiTheme.primaryButton("Compare");
   private final JLabel summaryLabel = new JLabel(" ");
   private final JLabel firstBuildingLabel = new JLabel(" ");
   private final JLabel secondBuildingLabel = new JLabel(" ");
@@ -50,6 +57,7 @@ public final class CompareView extends JPanel implements Screen {
     }
   };
   private final ScoreChart chart = new ScoreChart();
+  private boolean loading;
 
   /** Creates the comparison screen and subscribes it to comparison state updates. */
   public CompareView(CompareController controller, CompareViewModel viewModel) {
@@ -64,9 +72,17 @@ public final class CompareView extends JPanel implements Screen {
     titleLabel.setForeground(UiTheme.TEXT);
     statusLabel.setFont(UiTheme.font(Font.PLAIN, 13));
     statusLabel.setForeground(UiTheme.MUTED);
+    JPanel headerTop = new JPanel();
+    headerTop.setOpaque(false);
+    headerTop.setLayout(new BoxLayout(headerTop, BoxLayout.Y_AXIS));
+    titleLabel.setAlignmentX(LEFT_ALIGNMENT);
+    headerTop.add(titleLabel);
+    headerTop.add(Box.createVerticalStrut(8));
+    headerTop.add(buildControls());
+
     JPanel header = new JPanel(new BorderLayout(0, 6));
     header.setOpaque(false);
-    header.add(titleLabel, BorderLayout.NORTH);
+    header.add(headerTop, BorderLayout.NORTH);
     header.add(statusLabel, BorderLayout.CENTER);
     add(header, BorderLayout.NORTH);
 
@@ -116,9 +132,64 @@ public final class CompareView extends JPanel implements Screen {
     });
   }
 
+  private JPanel buildControls() {
+    JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+    controls.setOpaque(false);
+
+    JLabel firstLabel = new JLabel("Building 1 ID:");
+    JLabel secondLabel = new JLabel("Building 2 ID:");
+    for (JLabel label : List.of(firstLabel, secondLabel)) {
+      label.setFont(UiTheme.font(Font.PLAIN, 13));
+      label.setForeground(UiTheme.MUTED);
+    }
+    for (JTextField field : List.of(firstIdField, secondIdField)) {
+      field.setFont(UiTheme.font(Font.PLAIN, 14));
+      field.putClientProperty("JTextField.showClearButton", true);
+      field.addActionListener(event -> compareFromFields());
+    }
+    firstIdField.putClientProperty("JTextField.placeholderText", "e.g. 4244920");
+    secondIdField.putClientProperty("JTextField.placeholderText", "e.g. 4153763");
+    firstIdField.getAccessibleContext().setAccessibleName("First building ID");
+    secondIdField.getAccessibleContext().setAccessibleName("Second building ID");
+
+    compareButton.addActionListener(event -> compareFromFields());
+    controls.add(firstLabel);
+    controls.add(firstIdField);
+    controls.add(secondLabel);
+    controls.add(secondIdField);
+    controls.add(compareButton);
+    return controls;
+  }
+
+  private void compareFromFields() {
+    String first = firstIdField.getText() == null ? "" : firstIdField.getText().trim();
+    String second = secondIdField.getText() == null ? "" : secondIdField.getText().trim();
+    if (first.isBlank() || second.isBlank()) {
+      statusLabel.setText("Enter two building IDs to compare.");
+      return;
+    }
+    if (first.equalsIgnoreCase(second)) {
+      statusLabel.setText("Choose two different buildings to compare.");
+      return;
+    }
+    compare(first, second);
+  }
+
   /** Starts a comparison in the background so the Swing event thread remains responsive. */
   public void compare(String firstRsn, String secondRsn) {
-    statusLabel.setText("Comparing buildings " + firstRsn + " and " + secondRsn + "...");
+    String first = firstRsn == null ? "" : firstRsn.trim();
+    String second = secondRsn == null ? "" : secondRsn.trim();
+    firstIdField.setText(first);
+    secondIdField.setText(second);
+    if (loading) {
+      statusLabel.setText("A comparison is already running.");
+      return;
+    }
+    loading = true;
+    compareButton.setEnabled(false);
+    firstIdField.setEnabled(false);
+    secondIdField.setEnabled(false);
+    statusLabel.setText("Comparing buildings " + first + " and " + second + "...");
     tableModel.setRowCount(0);
     chart.setRows(List.of());
     summaryLabel.setText(" ");
@@ -129,12 +200,16 @@ public final class CompareView extends JPanel implements Screen {
     new SwingWorker<Void, Void>() {
       @Override
       protected Void doInBackground() {
-        controller.compare(firstRsn, secondRsn);
+        controller.compare(first, second);
         return null;
       }
 
       @Override
       protected void done() {
+        loading = false;
+        compareButton.setEnabled(true);
+        firstIdField.setEnabled(true);
+        secondIdField.setEnabled(true);
         try {
           get();
         } catch (InterruptedException ex) {

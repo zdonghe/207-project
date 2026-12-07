@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import use_case.compare.BuildingLookupResult;
 import use_case.compare.EvaluationDataAccessException;
 import use_case.compare.EvaluationRepository;
+import use_case.search.BuildingDataAccessException;
 
 /**
  * Retrieves evaluation histories directly for the Compare use case.
@@ -81,7 +82,7 @@ public final class BuildingEvaluationRepository implements EvaluationRepository 
     } catch (InterruptedException ex) {
       Thread.currentThread().interrupt();
       return loadCached(exactMatch, ex);
-    } catch (CkanDataException ex) {
+    } catch (BuildingDataAccessException ex) {
       return loadCached(exactMatch, ex);
     }
   }
@@ -98,7 +99,7 @@ public final class BuildingEvaluationRepository implements EvaluationRepository 
           .filter(exactMatch)
           .collect(Collectors.toList());
       return new BuildingLookupResult(matches, true, false);
-    } catch (IOException | CkanDataException cacheFailure) {
+    } catch (IOException | BuildingDataAccessException cacheFailure) {
       cacheFailure.addSuppressed(liveFailure);
       throw new EvaluationDataAccessException(
           "Could not retrieve building evaluation data from the live API or local cache.",

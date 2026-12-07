@@ -80,6 +80,27 @@ class BuildingEvaluationRepositoryTest {
     assertThrows(EvaluationDataAccessException.class, () -> repository.findByRsn("123"));
   }
 
+  @Test
+  void malformedLiveResponseFallsBackToBundledSnapshot() {
+    BuildingEvaluationRepository repository = repository(uri -> "not json");
+
+    var result = repository.findByRsn("4153770");
+
+    assertTrue(result.isFromCache());
+    assertEquals(1, result.getBuildings().size());
+    assertEquals("4153770", result.getBuildings().get(0).getRsn());
+  }
+
+  @Test
+  void malformedCacheBecomesCompareSpecificException() {
+    BuildingEvaluationRepository repository = new BuildingEvaluationRepository(
+        URI.create("https://example.test"),
+        uri -> "not json",
+        "/data/malformed.json");
+
+    assertThrows(EvaluationDataAccessException.class, () -> repository.findByRsn("123"));
+  }
+
   private static BuildingEvaluationRepository repository(HttpTextFetcher fetcher) {
     return new BuildingEvaluationRepository(
         URI.create("https://example.test/api"), fetcher,

@@ -6,7 +6,7 @@ RentSafeTO Explorer helps Toronto renters check an apartment building before sig
 
 The domain is civic technology, housing, and open-data analysis. The application is a Java 11 Swing desktop application built with Clean Architecture. It reads the City of Toronto Open Data CKAN API and falls back to a bundled offline snapshot when the live service is unavailable.
 
-**Current status:** search, building history, and save/load/remove favourites are implemented. Compare two buildings is in progress and is not yet part of the current build.
+**Current status:** search, building history, compare two buildings, and save/load/remove favourites are implemented.
 
 ## Quick start
 
@@ -35,6 +35,8 @@ mvn compile exec:java
 ![Favourites screen](docs/images/favourites-screen.png)
 
 ![Building history screen](docs/images/history-screen.png)
+
+![Compare buildings screen](docs/images/compare-screen.png)
 
 The UI uses Java Swing with FlatLaf 3.8, a navy, blue, and grey theme, and the original teal and amber logo. Motion is limited to short screen fades, navigation transitions, and loading indicators. To capture deterministic screenshots, run with `-Drentsafe.animations=false`.
 
@@ -144,9 +146,9 @@ Each team member leads one use case. The MVP is complete when all four use cases
 
 **Main success scenario**
 
-1. The tenant selects two buildings.
+1. The tenant selects or enters two buildings.
 2. The system retrieves both evaluation histories.
-3. The system aligns evaluations by year and calculates differences.
+3. The system aligns evaluations by year and calculates overall, proactive, and reactive score differences.
 4. The system calculates a ward benchmark from evaluated buildings in the same ward.
 5. The system displays the comparison table, chart, differences, benchmark, and summary.
 
@@ -239,7 +241,7 @@ Relationships: a `Building` has zero or more `Evaluation` objects. An `Evaluatio
 - Apartment Building Evaluation, 2023-current: `244f7a02-da5c-425b-b55f-fbdd133dd732`
 - Apartment Building Registration: `3ad76a8c-0518-4df2-b94e-8c747d62f8c1`
 
-**How it is used in the program:** The evaluation endpoint supplies building profiles and evaluation history for search and history. When the evaluation records do not include a management company, the registration endpoint supplies the company shown on the history screen. If the live registration request cannot be reached with an I/O failure, the client falls back to a bundled BALLIOL registration snapshot. Search falls back to a bundled BALLIOL evaluation snapshot when the live evaluation request fails. Live responses are read-only and are not written to disk.
+**How it is used in the program:** The evaluation endpoint supplies building profiles and evaluation history for search, history, and compare. Compare uses `BuildingEvaluationRepository` with the same evaluation resource and the same bundled BALLIOL evaluation fallback. When the evaluation records do not include a management company, the registration endpoint supplies the company shown on the history screen. If the live registration request cannot be reached with an I/O failure, the client falls back to a bundled BALLIOL registration snapshot. Search falls back to a bundled BALLIOL evaluation snapshot when the live evaluation request fails. Live responses are read-only and are not written to disk.
 
 **Successful calls:** Both endpoints were verified on 2026-12-06. The evaluation resource reports 7,159 records; a BALLIOL search returns 20 evaluation records for 10 buildings. The registration resource reports 3,611 records; RSN `4244920` returns `SHIPLAKE PROPERTIES LTD.`.
 
@@ -286,18 +288,18 @@ The composition roots, `AppBuilder` and `FavouritesModule`, construct the data s
 - [Save a favourite](docs/diagrams/save-favourite-sequence.svg)
 - [Load favourites](docs/diagrams/load-favourites-sequence.svg)
 - [Remove a favourite](docs/diagrams/remove-favourite-sequence.svg)
-- [Compare two buildings](docs/diagrams/compare-sequence.svg) - target design, in progress
+- [Compare two buildings](docs/diagrams/compare-sequence.svg)
 
 The editable PlantUML sources are in `docs/diagrams/`.
 
 ## Testing and code quality
 
-- `mvn clean test` runs 228 JUnit 5 tests. The current build has 0 failures and 0 errors.
+- `mvn clean test` runs 264 JUnit 5 tests. The current build has 0 failures and 0 errors.
 - Checkstyle uses the Google checks and reports 0 violations with the project suppressions. The suppressions cover `PackageName` for the underscore-named `use_case`, `data_access`, and `interface_adapter` packages. The build fails on new unsuppressed violations.
 - JaCoCo enforces 100 percent line coverage for every class in `entity` and `use_case`. The rule uses `element=CLASS`, so it checks each class and subpackage rather than the whole bundle.
 - GitHub Actions runs `mvn clean verify` on pushes to main and on pull requests.
 - Tests cover entities, data access, use cases, interface adapters, integration flows, and view utilities.
-- Work is developed through pull requests. The team contract sets a target of at least two reviewers, and requires tests and Checkstyle to pass before review; review coverage varied across the term and several earlier PRs recorded fewer formal approvals. Representative PRs include [Checkstyle and documentation](https://github.com/zdonghe/207-project/pull/11), [search](https://github.com/zdonghe/207-project/pull/17), [save and load favourites](https://github.com/zdonghe/207-project/pull/19), [view history](https://github.com/zdonghe/207-project/pull/20), [CI workflow](https://github.com/zdonghe/207-project/pull/22), [search normalization](https://github.com/zdonghe/207-project/pull/24), and [UI polish](https://github.com/zdonghe/207-project/pull/26).
+- Work is developed through pull requests. The team contract sets a target of at least two reviewers, and requires tests and Checkstyle to pass before review; review coverage varied across the term and several earlier PRs recorded fewer formal approvals. Representative PRs include [Checkstyle and documentation](https://github.com/zdonghe/207-project/pull/11), [search](https://github.com/zdonghe/207-project/pull/17), [save and load favourites](https://github.com/zdonghe/207-project/pull/19), [view history](https://github.com/zdonghe/207-project/pull/20), [CI workflow](https://github.com/zdonghe/207-project/pull/22), [search normalization](https://github.com/zdonghe/207-project/pull/24), [UI polish](https://github.com/zdonghe/207-project/pull/26), [offline registration fallback](https://github.com/zdonghe/207-project/pull/29), and [compare](https://github.com/zdonghe/207-project/pull/32).
 
 ## Demo walkthrough
 
@@ -306,11 +308,11 @@ The editable PlantUML sources are in `docs/diagrams/`.
 3. Select `118 BALLIOL ST` (RSN `4244920`) and choose View full history. The history screen shows the profile, latest score, evaluation timeline, deficiencies, and changes.
 4. Save two favourites: RSN `4244920` and RSN `4153763`. Close the app, reopen it, and open Favourites to show that both were loaded from disk. Then remove one favourite.
 5. For an offline demo, disable the network before searching. Search still works from the bundled BALLIOL snapshot and shows the offline notice. Management company comes from the bundled registration snapshot for 9 of the 10 BALLIOL buildings. 44 BALLIOL ST (RSN `4153770`) has no company on record, and buildings outside the sample show not recorded.
-6. After compare is integrated, compare RSN `4244920` with RSN `4153763` to show scores, differences, and the ward benchmark.
+6. From Building history, open the comparison for RSN `4244920` with RSN `4153763`, or open Compare and enter both IDs. Show the score table, chart, differences, and ward benchmark.
 
 ## Known limitations
 
-- Compare is not integrated in the current build.
+- Compare covers overall, proactive, and reactive scores plus the ward benchmark. It does not show item-level deficiency or category differences.
 - Offline history uses a bundled BALLIOL registration snapshot. Nine of the ten sample buildings have a company; 44 BALLIOL ST (RSN `4153770`) and buildings outside the sample show not recorded.
 - When live evaluation search succeeds but the registration request uses the snapshot, the history screen does not show a separate snapshot notice.
 - The bundled BALLIOL cache contains 10 buildings, not the full dataset.
@@ -319,7 +321,7 @@ The editable PlantUML sources are in `docs/diagrams/`.
 
 ## Future work
 
-- Integrate the compare use case and its comparison view.
+- Add item-level deficiency and category comparison if the evaluation data supports it.
 - Extend the Pipes and Filters normalization pipeline and add more ranking rules for search.
 - Add a separate favourite entity if notes or custom ordering are needed.
 
