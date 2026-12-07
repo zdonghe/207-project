@@ -20,7 +20,10 @@ Current implementation:
 - Search requests run off the event dispatch thread, and results render back on it.
 - Search text normalization uses an ordered Pipes and Filters pipeline with Template Method filters.
 - CKAN JSON is parsed with Gson 2.15.0 over the Java 11 `HttpClient`.
-- Detail, compare, and save/load planned.
+- Save/load favourites implemented with JSON persistence and a Swing screen.
+- View building evaluation history implemented with a Swing detail screen.
+- The Swing UI uses FlatLaf 3.8 with a custom theme and short screen fades.
+- Compare planned.
 
 ![Architecture](diagrams/architecture.svg)
 
@@ -66,7 +69,7 @@ All filters run, so this is intentionally not classic Chain of Responsibility.
 BuildingMatcher stays the public entry point, so callers do not depend on the
 pipeline structure.
 
-### Detail (planned)
+### Detail (implemented)
 
 ![Detail sequence](diagrams/detail-sequence.svg)
 
@@ -74,11 +77,11 @@ pipeline structure.
 
 ![Compare sequence](diagrams/compare-sequence.svg)
 
-### Save/load (planned)
+### Save/load (implemented)
 
 ![Save/load sequence](diagrams/save-load-sequence.svg)
 
-The detail, compare, and save/load diagrams describe the target design. Their interactors, controllers, presenters, and views are not implemented yet.
+The compare diagram describes the target design. Its interactor, controller, presenter, and view are not implemented yet.
 
 ## Design patterns
 
@@ -86,7 +89,7 @@ Implemented:
 
 - **Adapter:** `CkanApiClient` implements `BuildingDataSource`, hiding HTTP and JSON details from the search use case.
 - **Repository:** `CachedBuildingRepository` hides the bundled snapshot behind `BuildingDataSource`.
-- **Observer:** presenters update view models, and views observe those updates in the search slice.
+- **Observer:** presenters update view models, and views observe those updates in the search, history, and favourites slices.
 - **Pipes and Filters:** `SearchTextNormalizer` passes search text through ordered normalization filters.
 - **Template Method:** `AbstractNormalizationHandler.handle` fixes the forwarding algorithm, and each filter supplies one transformation.
 
