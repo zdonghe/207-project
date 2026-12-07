@@ -17,9 +17,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutionException;
+import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -78,7 +78,6 @@ public final class CompareView extends JPanel implements Screen {
     tableScroll.setPreferredSize(new Dimension(600, 210));
     tableScroll.setBorder(BorderFactory.createLineBorder(UiTheme.BORDER));
 
-    JPanel details = UiTheme.card(new BorderLayout());
     JPanel detailLines = new JPanel();
     detailLines.setOpaque(false);
     detailLines.setLayout(new BoxLayout(detailLines, BoxLayout.Y_AXIS));
@@ -91,6 +90,7 @@ public final class CompareView extends JPanel implements Screen {
       detailLines.add(label);
     }
     summaryLabel.setFont(UiTheme.font(Font.BOLD, 14));
+    JPanel details = UiTheme.card(new BorderLayout());
     details.add(detailLines, BorderLayout.CENTER);
 
     JPanel body = new JPanel();
@@ -184,11 +184,14 @@ public final class CompareView extends JPanel implements Screen {
       addMetricRow("Evaluation year",
               display(row.getFirstYear()), display(row.getSecondYear()));
       addMetricRow("Current score",
-              displayScore(row.getFirstCurrentScore()), displayScore(row.getSecondCurrentScore()));
+              displayScore(row.getFirstCurrentScore()),
+              displayScore(row.getSecondCurrentScore()));
       addMetricRow("Proactive score",
-              displayScore(row.getFirstProactiveScore()), displayScore(row.getSecondProactiveScore()));
+              displayScore(row.getFirstProactiveScore()),
+              displayScore(row.getSecondProactiveScore()));
       addMetricRow("Reactive score",
-              displayScore(row.getFirstReactiveScore()), displayScore(row.getSecondReactiveScore()));
+              displayScore(row.getFirstReactiveScore()),
+              displayScore(row.getSecondReactiveScore()));
       addMetricRow("Current difference", display(row.getCurrentScoreDifference()), "");
       addMetricRow("Proactive difference", display(row.getProactiveScoreDifference()), "");
       addMetricRow("Reactive difference", display(row.getReactiveScoreDifference()), "");
@@ -311,14 +314,13 @@ public final class CompareView extends JPanel implements Screen {
 
     private void drawGrid(Graphics2D g, int left, int right, int top, int bottom) {
       FontMetrics fm = g.getFontMetrics();
-      g.setColor(UiTheme.BORDER);
       for (int score = 0; score <= 100; score += 20) {
         int y = bottom - (bottom - top) * score / 100;
+        g.setColor(UiTheme.BORDER);
         g.drawLine(left, y, right, y);
         String label = String.valueOf(score);
         g.setColor(UiTheme.MUTED);
         g.drawString(label, left - 8 - fm.stringWidth(label), y + fm.getAscent() / 2 - 2);
-        g.setColor(UiTheme.BORDER);
       }
       g.setColor(UiTheme.MUTED);
       g.drawLine(left, top, left, bottom);
@@ -340,7 +342,7 @@ public final class CompareView extends JPanel implements Screen {
     }
 
     /** Maps a year onto the shared horizontal axis so both buildings use the same scale. */
-    private static int xFor(int year, int left, int right, int minYear, int maxYear) {
+    private static int xposFor(int year, int left, int right, int minYear, int maxYear) {
       if (minYear == maxYear) {
         return (left + right) / 2;
       }
@@ -348,7 +350,8 @@ public final class CompareView extends JPanel implements Screen {
     }
 
     private void drawYearLabels(Graphics2D g, int left, int right, int bottom,
-                                int minYear, int maxYear, List<int[]> firstPoints, List<int[]> secondPoints) {
+                                int minYear, int maxYear, List<int[]> firstPoints,
+                                List<int[]> secondPoints) {
       FontMetrics fm = g.getFontMetrics();
       TreeSet<Integer> years = new TreeSet<>();
       for (List<int[]> series : List.of(firstPoints, secondPoints)) {
@@ -359,7 +362,7 @@ public final class CompareView extends JPanel implements Screen {
       g.setColor(UiTheme.MUTED);
       int lastLabelX = left - 1000; // sentinel far left of the axis, avoids integer overflow
       for (int year : years) {
-        int x = xFor(year, left, right, minYear, maxYear);
+        int x = xposFor(year, left, right, minYear, maxYear);
         if (x - lastLabelX < 40) {
           continue; // skip labels that would overlap
         }
@@ -376,7 +379,7 @@ public final class CompareView extends JPanel implements Screen {
       int previousX = -1;
       int previousY = -1;
       for (int[] point : series) {
-        int x = xFor(point[0], left, right, minYear, maxYear);
+        int x = xposFor(point[0], left, right, minYear, maxYear);
         int y = bottom - (bottom - top) * Math.max(0, Math.min(100, point[1])) / 100;
         if (previousX >= 0) {
           g.drawLine(previousX, previousY, x, y);
