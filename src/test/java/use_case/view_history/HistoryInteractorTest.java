@@ -280,6 +280,7 @@ class HistoryInteractorTest {
     assertEquals(3, deficiencies.size());
     assertEquals("Z Item", deficiencies.get(0).getName());
     assertEquals(Severity.HIGH, deficiencies.get(0).getSeverity());
+    assertEquals("", deficiencies.get(0).getDescription());
     assertEquals("A Item", deficiencies.get(1).getName());
     assertEquals("B Item", deficiencies.get(2).getName());
     assertEquals(Severity.MEDIUM, deficiencies.get(2).getSeverity());
