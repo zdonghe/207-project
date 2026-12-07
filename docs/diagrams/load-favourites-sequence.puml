@@ -16,7 +16,7 @@ View -> View : start SwingWorker
 View -> Controller : execute()
 Controller -> Interactor : execute()
 Interactor -> Repo : getAll()
-alt file missing or empty
+alt file missing, empty, or JSON null
   Repo --> Interactor : empty list
 else file exists
   Repo --> Interactor : saved RSNs
@@ -38,4 +38,5 @@ else read or parse fails
 end
 
 note right of Interactor : a failed building lookup keeps the saved ID;\ndetails are shown as unavailable
+note right of View : load runs in SwingWorker;\nresults render in done()
 @enduml

@@ -32,4 +32,6 @@ end
 Presenter -> VM : setState(...), firePropertyChange()
 VM --> View : property change
 View --> User : success or error message
+
+note right of View : save runs synchronously on the EDT;\nfile read/write can briefly block the UI
 @enduml

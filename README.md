@@ -100,6 +100,8 @@ Each team member leads one use case. The MVP is complete when all four use cases
 
 </details>
 
+**Diagrams:** [Search sequence](docs/diagrams/search-sequence.svg), [Query normalization pipeline](docs/diagrams/normalization-pipeline.svg)
+
 ### Use Case 2: View Building Evaluation History
 
 | Field            | Value                                                                                                                                  |
@@ -132,6 +134,8 @@ Each team member leads one use case. The MVP is complete when all four use cases
 
 </details>
 
+**Diagram:** [View building history sequence](docs/diagrams/detail-sequence.svg)
+
 ### Use Case 3: Compare Two Buildings
 
 | Field            | Value                                                                                                                                 |
@@ -161,6 +165,8 @@ Each team member leads one use case. The MVP is complete when all four use cases
 - **4a. The ward has too few evaluated buildings.** The system hides the benchmark and explains why.
 
 </details>
+
+**Diagram:** [Compare sequence](docs/diagrams/compare-sequence.svg)
 
 ### Use Case 4: Save, Load, and Remove Favourites
 
@@ -212,6 +218,8 @@ Each team member leads one use case. The MVP is complete when all four use cases
 
 </details>
 
+**Diagrams:** [Save a favourite](docs/diagrams/save-favourite-sequence.svg), [Load favourites](docs/diagrams/load-favourites-sequence.svg), [Remove a favourite](docs/diagrams/remove-favourite-sequence.svg)
+
 ## Entities
 
 The Entity layer contains the program's model and enterprise rules. It has no dependency on Swing, data access, or the CKAN API. A full UML class diagram is in [`docs/design.md`](docs/design.md).
@@ -243,7 +251,7 @@ Relationships: a `Building` has zero or more `Evaluation` objects. An `Evaluatio
 
 **How it is used in the program:** The evaluation endpoint supplies building profiles and evaluation history for search, history, and compare. Compare uses `BuildingEvaluationRepository` with the same evaluation resource and the same bundled BALLIOL evaluation fallback. When the evaluation records do not include a management company, the registration endpoint supplies the company shown on the history screen. If the live registration request cannot be reached with an I/O failure, the client falls back to a bundled BALLIOL registration snapshot. Search falls back to a bundled BALLIOL evaluation snapshot when the live evaluation request fails. Live responses are read-only and are not written to disk.
 
-**Successful calls:** Both endpoints were verified on 2026-12-06. The evaluation resource reports 7,159 records; a BALLIOL search returns 20 evaluation records for 10 buildings. The registration resource reports 3,611 records; RSN `4244920` returns `SHIPLAKE PROPERTIES LTD.`.
+**Successful calls:** Both endpoints were verified on 2026-12-07. The evaluation resource reports 7,159 records; a BALLIOL search returns 20 evaluation records for 10 buildings. The registration resource reports 3,611 records; RSN `4244920` returns `SHIPLAKE PROPERTIES LTD.`.
 
 Example evaluation request:
 

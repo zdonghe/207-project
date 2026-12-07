@@ -12,14 +12,14 @@ City of Toronto Open Data CKAN API.
 
 - Apartment Building Evaluation, 2023-current: `244f7a02-da5c-425b-b55f-fbdd133dd732`
   - 7,159 records
-  - Dataset refreshed 2026-12-06
+  - Dataset refreshed 2026-12-07
 - Apartment Building Registration: `3ad76a8c-0518-4df2-b94e-8c747d62f8c1`
   - 3,611 records
   - Datastore resource last modified 2026-07-05
   - Dataset last refreshed 2026-11-24
 - Bundled registration snapshot: `/data/balliol-registrations.json`, the 10 BALLIOL registration records used when the live registration request fails.
 
-Both resources were queried successfully on 2026-12-06.
+Both resources were queried successfully on 2026-12-07.
 
 ## Evaluation endpoint
 
@@ -129,5 +129,5 @@ The API clients are covered by `CkanApiClientTest` and `CkanRegistrationClientTe
 ## Notes
 
 - The API is keyless.
-- The public dataset page may render the evaluation dataset as "Retired," but the CKAN API reports `is_retired: false`, `state: active`, and `last_refreshed: 2026-12-06`. The API metadata is the source of truth for this project.
+- The public dataset page may render the evaluation dataset as "Retired," but the CKAN API reports `is_retired: false`, `state: active`, and `last_refreshed: 2026-12-07`. The API metadata is the source of truth for this project.
 - Evaluation data may be incomplete, delayed, or revised. The 2023 evaluation process changed the categories and weights, so pre-2023 data is not directly comparable.

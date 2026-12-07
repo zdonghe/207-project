@@ -67,6 +67,8 @@ Search accepts an address, ward, or building ID. `SearchInteractor` validates th
 
 The interactor includes those flags in the status message. Search runs in a `SwingWorker`, and the view model publishes the result back to the view with `PropertyChangeSupport`.
 
+`SearchView` also exposes a Copy building ID action through a button, the results context menu, and Ctrl+C. This is view-only and does not change the search use case.
+
 `BuildingMatcher` delegates normalization to `SearchTextNormalizer`, an ordered Pipes and Filters pipeline. The filters trim and uppercase text, remove accents, remove unit suffixes, remove punctuation, expand street types, expand directions, and collapse whitespace. `AbstractNormalizationHandler` uses Template Method: it fixes the forwarding algorithm, and each filter supplies one transformation. All filters run, so this is intentionally not classic Chain of Responsibility. `BuildingMatcher` remains the public entry point, so callers do not depend on the pipeline structure.
 
 `BuildingMatcher` matches RSN, address, ward number, and ward name. The match is recall-oriented: a numeric ward key is also tested as an address substring, so a query such as `Ward 12` can return an address containing `12` even when the building is in another ward. Ranking prefers exact RSN, exact address, address prefix, address substring, exact ward, then ward name.
@@ -79,15 +81,15 @@ The interactor includes those flags in the status message. Search runs in a `Swi
 
 `HistoryView` calls `HistoryController` with a building ID from search, favourites, or the ID field. The controller creates `HistoryInputData`, and `HistoryInteractor` asks `BuildingDataSource` for matches, keeps only the exact RSN match, and builds the history output.
 
-The interactor orders evaluations from oldest to newest, selects the latest and previous evaluations, computes the score delta, collects deficiencies, and computes changed items. If the building has no management company from the evaluation records, it asks `ManagementCompanyLookup`. `CkanRegistrationClient` implements that interface using the registration dataset. If the live registration request fails with an I/O error, it reads the bundled BALLIOL registration snapshot. A registration failure is ignored so the history still loads and the company is shown as not recorded.
+The interactor orders evaluations from oldest to newest, selects the latest and previous evaluations, computes the score delta, collects deficiencies, and computes changed items. If the building has no management company from the evaluation records, it asks `ManagementCompanyLookup`. `CkanRegistrationClient` implements that interface using the registration dataset. If the live registration request fails with an I/O error, it reads the bundled BALLIOL registration snapshot. If no company is found after the fallback, the history still loads and the company is shown as not recorded.
 
-The history view also runs the request in a `SwingWorker` and renders the resulting `HistoryState` on the event dispatch thread. The offline notice is shown when the search data came from the bundled cache.
+The history view also runs the request in a `SwingWorker` and renders the resulting `HistoryState` on the event dispatch thread. The offline notice is shown when the search data came from the bundled cache. `HistoryView` also exposes a Compare action that opens `CompareView` with the current building prefilled.
 
 ![Detail sequence](diagrams/detail-sequence.svg)
 
 ### Compare two buildings (implemented)
 
-`CompareView` accepts two building IDs directly or is opened from `HistoryView` with the current building prefilled. `CompareController` creates `CompareInputData`, and `CompareInteractor` validates the two IDs, looks up both buildings through `EvaluationRepository.findByRsn`, looks up ward peers through `EvaluationRepository.findByWard`, aligns evaluations by year, calculates overall, proactive, and reactive score differences, and builds a summary and ward benchmark. `BuildingEvaluationRepository` implements `EvaluationRepository` using the live evaluation dataset and the bundled BALLIOL snapshot. `ComparePresenter` updates `CompareViewModel`, and `CompareView` renders the table, chart, benchmark, and summary. Missing histories, non-overlapping years, truncated ward data, and unavailable ward data are handled.
+`CompareView` accepts two building IDs directly or is opened from `HistoryView` with the current building prefilled. `CompareController` creates `CompareInputData`, and `CompareInteractor` validates the two IDs, looks up both buildings through `EvaluationRepository.findByRsn`, looks up ward peers through `EvaluationRepository.findByWard` for each distinct ward, aligns evaluations by year, calculates overall, proactive, and reactive score differences, and builds a summary and ward benchmark. `BuildingEvaluationRepository` implements `EvaluationRepository` using the live evaluation dataset and the bundled BALLIOL snapshot. `ComparePresenter` updates `CompareViewModel`, and `CompareView` renders the table, chart, benchmark, and summary. Missing histories, non-overlapping years, truncated ward data, and unavailable ward data are handled.
 
 The current compare scope covers overall, proactive, and reactive scores plus the ward benchmark. Item-level deficiency and category differences are not shown.
 
