@@ -114,6 +114,21 @@ class CkanRegistrationClientTest {
     assertFails(() -> offline.findManagementCompany("4153770"));
   }
 
+  @Test
+  void usesTheBundledSnapshotWhenTheServiceIsOffline() {
+    CkanRegistrationClient offline = new CkanRegistrationClient(
+        ENDPOINT,
+        CkanRegistrationClient.withSnapshotFallback(
+            uri -> {
+              throw new IOException("offline");
+            },
+            CkanRegistrationClient.SNAPSHOT_RESOURCE));
+
+    assertEquals(Optional.of("SHIPLAKE PROPERTIES LTD."),
+        offline.findManagementCompany("4244920"));
+    assertEquals(Optional.empty(), offline.findManagementCompany("4153770"));
+  }
+
   private CkanRegistrationClient client(String body) {
     return new CkanRegistrationClient(ENDPOINT, uri -> {
       requests.add(uri);

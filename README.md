@@ -239,7 +239,7 @@ Relationships: a `Building` has zero or more `Evaluation` objects. An `Evaluatio
 - Apartment Building Evaluation, 2023-current: `244f7a02-da5c-425b-b55f-fbdd133dd732`
 - Apartment Building Registration: `3ad76a8c-0518-4df2-b94e-8c747d62f8c1`
 
-**How it is used in the program:** The evaluation endpoint supplies building profiles and evaluation history for search and history. When the evaluation records do not include a management company, the registration endpoint supplies the company shown on the history screen. Search falls back to a bundled BALLIOL snapshot when the live evaluation request fails. Live responses are read-only and are not written to disk.
+**How it is used in the program:** The evaluation endpoint supplies building profiles and evaluation history for search and history. When the evaluation records do not include a management company, the registration endpoint supplies the company shown on the history screen. If the live registration request fails, the client falls back to a bundled BALLIOL registration snapshot. Search falls back to a bundled BALLIOL evaluation snapshot when the live evaluation request fails. Live responses are read-only and are not written to disk.
 
 **Successful calls:** Both endpoints were verified on 2026-12-06. The evaluation resource reports 7,159 records; a BALLIOL search returns 20 evaluation records for 10 buildings. The registration resource reports 3,611 records; RSN `4244920` returns `SHIPLAKE PROPERTIES LTD.`.
 
@@ -253,7 +253,7 @@ Field mapping, request details, and observed responses are in [`docs/api.md`](do
 
 ## Data persistence
 
-Favourites are stored in `favourites.json` in the working directory as a JSON array of RentSafeTO building IDs. The repository supports save, load, and remove operations, prevents duplicates, and treats a missing file, an empty file, or a JSON `null` as an empty list. Invalid JSON is reported as an error. Live API data is not persisted; the bundled BALLIOL snapshot is a read-only fallback used for offline development and demos.
+Favourites are stored in `favourites.json` in the working directory as a JSON array of RentSafeTO building IDs. The repository supports save, load, and remove operations, prevents duplicates, and treats a missing file, an empty file, or a JSON `null` as an empty list. Invalid JSON is reported as an error. Live API data is not persisted; the bundled BALLIOL evaluation and registration snapshots are read-only fallbacks used for offline development and demos.
 
 ## Clean Architecture
 
@@ -292,7 +292,7 @@ The editable PlantUML sources are in `docs/diagrams/`.
 
 ## Testing and code quality
 
-- `mvn clean test` runs 221 JUnit 5 tests. The current build has 0 failures and 0 errors.
+- `mvn clean test` runs 225 JUnit 5 tests. The current build has 0 failures and 0 errors.
 - Checkstyle uses the Google checks and reports 0 violations with the project suppressions. The suppressions cover `PackageName` for the underscore-named `use_case`, `data_access`, and `interface_adapter` packages. The build fails on new unsuppressed violations.
 - JaCoCo enforces 100 percent line coverage for every class in `entity` and `use_case`. The rule uses `element=CLASS`, so it checks each class and subpackage rather than the whole bundle.
 - GitHub Actions runs `mvn clean verify` on pushes to main and on pull requests.
@@ -305,13 +305,13 @@ The editable PlantUML sources are in `docs/diagrams/`.
 2. From Home, search for `BALLIOL`. The search screen shows 10 matching buildings.
 3. Select `118 BALLIOL ST` (RSN `4244920`) and choose View full history. The history screen shows the profile, latest score, evaluation timeline, deficiencies, and changes.
 4. Save two favourites: RSN `4244920` and RSN `4153763`. Close the app, reopen it, and open Favourites to show that both were loaded from disk. Then remove one favourite.
-5. For an offline demo, disable the network before searching. Search still works from the bundled BALLIOL snapshot and shows the offline notice. Management company may show as not recorded because registration lookup is live-only.
+5. For an offline demo, disable the network before searching. Search still works from the bundled BALLIOL snapshot and shows the offline notice. Management company comes from the bundled registration snapshot for the BALLIOL sample; buildings outside the sample show not recorded.
 6. After compare is integrated, compare RSN `4244920` with RSN `4153763` to show scores, differences, and the ward benchmark.
 
 ## Known limitations
 
 - Compare is not integrated in the current build.
-- Offline history shows management company as not recorded because the registration lookup is live-only.
+- Offline history uses a bundled BALLIOL registration snapshot. Buildings outside the sample show management company as not recorded.
 - The bundled BALLIOL cache contains 10 buildings, not the full dataset.
 - Evaluation item category, weight, and description values are not populated by the CKAN mapper. The history data groups every item under `Other`, and the screen does not render a separate grouped category view.
 - The public dataset page may label the evaluation dataset as Retired; the app relies on CKAN API metadata.

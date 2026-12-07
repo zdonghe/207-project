@@ -79,7 +79,7 @@ The interactor includes those flags in the status message. Search runs in a `Swi
 
 `HistoryView` calls `HistoryController` with a building ID from search, favourites, or the ID field. The controller creates `HistoryInputData`, and `HistoryInteractor` asks `BuildingDataSource` for matches, keeps only the exact RSN match, and builds the history output.
 
-The interactor orders evaluations from oldest to newest, selects the latest and previous evaluations, computes the score delta, collects deficiencies, and computes changed items. If the building has no management company from the evaluation records, it asks `ManagementCompanyLookup`. `CkanRegistrationClient` implements that interface using the registration dataset. A registration failure is ignored so the history still loads and the company is shown as not recorded.
+The interactor orders evaluations from oldest to newest, selects the latest and previous evaluations, computes the score delta, collects deficiencies, and computes changed items. If the building has no management company from the evaluation records, it asks `ManagementCompanyLookup`. `CkanRegistrationClient` implements that interface using the registration dataset. If the live registration request fails, it reads the bundled BALLIOL registration snapshot. A registration failure is ignored so the history still loads and the company is shown as not recorded.
 
 The history view also runs the request in a `SwingWorker` and renders the resulting `HistoryState` on the event dispatch thread. The offline notice is shown when the search data came from the bundled cache.
 
@@ -180,7 +180,7 @@ High-level use cases depend on interfaces declared in the use-case layer. Low-le
 - Save favourite runs on the event dispatch thread, including its file read and write.
 - Results are rendered on the event dispatch thread.
 - Live evaluation data is read-only. The app never writes to the CKAN API.
-- The bundled BALLIOL snapshot is a read-only fallback for offline use and demos.
+- The bundled BALLIOL evaluation and registration snapshots are read-only fallbacks for offline use and demos.
 - The favourites file is the only data the app writes.
 - User-facing errors are converted to readable messages instead of leaking exceptions into the UI.
 
@@ -203,7 +203,7 @@ Behaviour:
 
 ## Testing and code quality
 
-- JUnit 5 and Maven Surefire run 221 tests in the current build.
+- JUnit 5 and Maven Surefire run 225 tests in the current build.
 - Tests cover entities, data access, use cases, interface adapters, integration flows, and view utilities.
 - Checkstyle uses the Google checks with project suppressions. The current build has 0 violations. The suppressions cover `PackageName` for the underscore-named `use_case`, `data_access`, and `interface_adapter` packages; without them Checkstyle reports 72 `PackageName` violations. The build fails on new unsuppressed violations.
 - JaCoCo enforces 100 percent line coverage for every class in `entity` and `use_case`. The rule is configured with `element=CLASS`, so it checks each class, including subpackages, instead of the whole bundle.
@@ -215,7 +215,7 @@ Behaviour:
 ## Known limitations
 
 - Compare is not integrated in the current build.
-- Offline history shows management company as not recorded because registration lookup is live-only.
+- Offline history uses a bundled BALLIOL registration snapshot. Buildings outside the sample show management company as not recorded.
 - Evaluation item category, weight, and description values are not populated by the CKAN mapper. Items are grouped under `Other`, and the screen does not render a separate grouped category view.
 - The bundled BALLIOL cache is a 10-building sample, not the full dataset.
 - For evaluations in the same year, a missing completion date can make the latest evaluation shown in search/favourites differ from the final row in the history view.

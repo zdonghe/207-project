@@ -32,7 +32,7 @@ public final class HistoryInteractor implements HistoryInputBoundary {
 
   /** Added to the not-found message when only the offline sample was searched. */
   public static final String OFFLINE_SUFFIX =
-      " You appear to be offline; only the bundled sample buildings are available.";
+      " Live building data is unavailable; only the bundled sample buildings are available.";
 
   /** Category label used for items that have no category. */
   public static final String OTHER_CATEGORY = "Other";
